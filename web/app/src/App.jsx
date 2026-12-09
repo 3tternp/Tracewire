@@ -11,6 +11,7 @@ const dash = (name) => lazy(() => import('./pages/Dashboards.jsx').then((m) => (
 const DashboardGallery = dash('DashboardGallery');
 const DashboardView = dash('DashboardView');
 const DashboardEdit = dash('DashboardEdit');
+const Parsers = lazy(() => import('./pages/Parsers.jsx'));
 const Ocsf = lazy(() => import('./pages/Ocsf.jsx'));
 const Intel = lazy(() => import('./pages/Intel.jsx'));
 const Import = lazy(() => import('./pages/Import.jsx'));
@@ -19,7 +20,7 @@ const Admin = lazy(() => import('./pages/Admin.jsx'));
 const NAV = [
   ['Investigate', [['/analyze', 'Quick Analyze'], ['/explorer', 'Event Explorer'], ['/kql', 'KQL'], ['/alerts', 'Alerts'], ['/chains', 'Attack Chains']]],
   ['Detect', [['/rules', 'Rules & Correlation'], ['/dashboards', 'Dashboards']]],
-  ['Data', [['/import', 'Import & Shares'], ['/ocsf', 'OCSF Parser'], ['/intel', 'Threat Intel']]],
+  ['Data', [['/import', 'Import & Shares'], ['/parsers', 'Parser Builder'], ['/ocsf', 'OCSF Parser'], ['/intel', 'Threat Intel']]],
 ];
 
 function Shell({ user }) {
@@ -65,6 +66,7 @@ function Shell({ user }) {
             <Route path="/dashboards/:id" element={<DashboardView user={user} />} />
             <Route path="/dashboards/:id/edit" element={<DashboardEdit user={user} />} />
             <Route path="/import" element={<Import user={user} />} />
+            <Route path="/parsers" element={<Parsers user={user} />} />
             <Route path="/ocsf" element={<Ocsf />} />
             <Route path="/intel" element={<Intel user={user} />} />
             <Route path="/admin" element={user.role === 'admin' ? <Admin /> : <Navigate to="/explorer" replace />} />

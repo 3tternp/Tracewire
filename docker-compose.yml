@@ -57,7 +57,7 @@ services:
       KEYCLOAK_DISCOVERY_URL: http://keycloak:8080/realms/tracewire
       KEYCLOAK_CLIENT_ID: tracewire
       TRACEWIRE_KEY: ${TRACEWIRE_KEY:-}
-    ports: ["8080:8080", "5514:5514/udp"]
+    ports: ["8080:8080", "5514:5514/udp", "5514:5514/tcp"]
     volumes: [intel:/var/lib/tracewire/intel]
     depends_on:
       clickhouse: {condition: service_healthy}

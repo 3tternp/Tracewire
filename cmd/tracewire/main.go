@@ -50,6 +50,7 @@ func main() {
 func serve() {
 	addr := flag.String("addr", ":8080", "HTTP listen address")
 	syslogAddr := flag.String("syslog", "", "UDP syslog listen address, e.g. :5514 (disabled if empty)")
+	syslogTCP := flag.String("syslog-tcp", "", "TCP syslog listen address (newline or RFC 6587 octet-counted frames), e.g. :5514")
 	intelDir := flag.String("intel", "./intel", "directory for synced threat-intel feeds")
 	syncEvery := flag.Duration("intel-sync", 0, "re-sync feeds on this interval, e.g. 6h (0 = manual only)")
 	bf := addBackendFlags(flag.CommandLine)
@@ -92,24 +93,33 @@ func serve() {
 		log.Printf("watching %s every %s (delete after ingest: %v)", wcfg.Label, wcfg.Interval, wcfg.Delete)
 	}
 
+	if err := srv.ReloadParsers(); err != nil {
+		log.Printf("parsers: load saved parsers: %v", err)
+	}
+	logLine := func(channel string) func(string) {
+		return func(line string) {
+			if err := srv.IngestLine(line, channel); err != nil {
+				log.Printf("%s store: %v", channel, err)
+			}
+		}
+	}
 	if *syslogAddr != "" {
 		pc, err := net.ListenPacket("udp", *syslogAddr)
 		if err != nil {
 			log.Fatalf("syslog listen: %v", err)
 		}
-		go func() {
-			buf := make([]byte, 65535)
-			for {
-				n, _, err := pc.ReadFrom(buf)
-				if err != nil {
-					return
-				}
-				if _, _, err := srv.Process(ingest.ParseSyslog(string(buf[:n]))); err != nil {
-					log.Printf("syslog store: %v", err)
-				}
-			}
-		}()
+		srv.Pipe().RegisterListener(ingest.ListenerInfo{Name: "syslog-udp", Proto: "udp", Addr: *syslogAddr})
+		go ingest.ServeUDP(pc, logLine("syslog-udp"))
 		log.Printf("syslog UDP on %s", *syslogAddr)
+	}
+	if *syslogTCP != "" {
+		ln, err := net.Listen("tcp", *syslogTCP)
+		if err != nil {
+			log.Fatalf("syslog tcp listen: %v", err)
+		}
+		srv.Pipe().RegisterListener(ingest.ListenerInfo{Name: "syslog-tcp", Proto: "tcp", Addr: *syslogTCP})
+		go ingest.ServeTCP(ln, logLine("syslog-tcp"))
+		log.Printf("syslog TCP on %s", *syslogTCP)
 	}
 
 	if *syncEvery > 0 {

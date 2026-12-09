@@ -147,6 +147,20 @@ curl -XPOST localhost:8080/api/ingest -H 'X-API-Key: changeme' \
 logger -n 127.0.0.1 -P 5514 -d "Failed login for root"
 ```
 
+## Live multi-source ingest and the Parser Builder
+
+Start with `-syslog :5514` (UDP) and/or `-syslog-tcp :5514` (TCP: newline or RFC 6587 octet-counted frames). Every line goes through one pipeline, in this order:
+
+1. JSON objects: Windows agents (Winlogbeat, NXLog, Sysmon, wevtutil), journald, ECS
+2. Your saved parsers, then the built-ins: Linux auditd, Cisco ASA, PostgreSQL, MySQL/MariaDB, SQL Server, and key=value firewalls (FortiGate, iptables, pfSense...). They match bare lines and payloads wrapped in a syslog header
+3. Auto-detected formats (syslog, CEF, LEEF, Apache...), then a plain syslog/raw fallback, so no line is ever dropped
+
+`POST /api/ingest/raw?channel=name` accepts raw text lines from any shipper. `GET /api/live` shows listeners and per-channel counts; each stored event records the matching parser in its `via` field.
+
+![Parser Builder](docs/parser-builder.png)
+
+**Onboarding an unknown format (no code, no restart):** open *Parser Builder*, paste sample lines, click (or shift-click) the tokens that are the time, host, user, IP, message..., name them, check the live preview and match rate, and *Save & activate*. The parser is stored in the platform DB and hot-swapped atomically; the very next line is parsed with it. Patterns are RE2 (linear time), so a user-supplied regex cannot cause ReDoS.
+
 ## Offline log import
 
 Upload files from the **Import** tab (drag and drop), `POST /api/import`, or the CLI (writes straight

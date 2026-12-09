@@ -19,6 +19,7 @@ import (
 	"github.com/3tternp/tracewire/internal/intel"
 
 	"github.com/3tternp/tracewire/internal/ingest"
+	"github.com/3tternp/tracewire/internal/logparse"
 	"github.com/3tternp/tracewire/internal/platform"
 	"github.com/3tternp/tracewire/internal/query"
 	"github.com/3tternp/tracewire/internal/rules"
@@ -47,6 +48,13 @@ type Server struct {
 	Index   *intel.Index
 	Syncer  *intel.Syncer
 	HTTP    *http.Client // used for API lookups (tests inject a stub)
+
+	liveOnce   sync.Once
+	memParsers struct { // parsers when there is no platform database
+		sync.Mutex
+		m map[string]logparse.Parser
+	}
+	Live *ingest.Pipeline // live ingest (syslog UDP/TCP, raw HTTP) and the parser registry
 
 	Watchers []*watcher.Watcher // SMB / folder watchers, shown in /api/watch
 
@@ -414,6 +422,7 @@ func (s *Server) Handler() http.Handler {
 	})))
 	s.registerFeatures(mux)
 	s.registerChain(mux)
+	s.registerParsers(mux)
 	mux.HandleFunc("POST /api/import", s.need(permIngest, s.handleImport))
 	mux.HandleFunc("POST /api/analyze", s.need(permIngest, s.handleAnalyze))
 	mux.HandleFunc("GET /api/import/formats", s.need(permRead, func(w http.ResponseWriter, r *http.Request) {

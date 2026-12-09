@@ -28,6 +28,6 @@ COPY --from=build /tracewire /usr/local/bin/tracewire
 COPY rules.d /etc/tracewire/rules.d
 USER tracewire
 WORKDIR /var/lib/tracewire
-EXPOSE 8080 5514/udp
+EXPOSE 8080 5514/udp 5514/tcp
 ENTRYPOINT ["tracewire"]
-CMD ["-addr", ":8080", "-rules", "/etc/tracewire/rules.d", "-intel", "/var/lib/tracewire/intel"]
+CMD ["-addr", ":8080", "-syslog", ":5514", "-syslog-tcp", ":5514", "-rules", "/etc/tracewire/rules.d", "-intel", "/var/lib/tracewire/intel"]

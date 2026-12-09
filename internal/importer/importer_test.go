@@ -177,17 +177,17 @@ func TestJSONArray(t *testing.T) {
 
 func TestWinProcess(t *testing.T) {
 	f := map[string]string{"NewProcessId": "0x1a4", "ProcessId": "0x10", "NewProcessName": `C:\Windows\cmd.exe`, "CommandLine": "cmd /c dir"}
-	winProcess(f)
+	WinProcess(f)
 	if f["pid"] != "420" || f["ppid"] != "16" || f["process"] != "cmd.exe" || f["cmd"] != "cmd /c dir" {
 		t.Fatalf("4688: %v", f)
 	}
 	f = map[string]string{"ProcessId": "6001", "ParentProcessId": "5230", "Image": `C:\x\powershell.exe`}
-	winProcess(f)
+	WinProcess(f)
 	if f["pid"] != "6001" || f["ppid"] != "5230" || f["process"] != "powershell.exe" {
 		t.Fatalf("sysmon: %v", f)
 	}
 	f = map[string]string{"TargetUserName": "admin"}
-	winProcess(f)
+	WinProcess(f)
 	if f["pid"] != "" {
 		t.Fatalf("non-process event got a pid: %v", f)
 	}
