@@ -67,8 +67,13 @@ Every write (alert status, rule change, key create/revoke, import, feed sync, fi
 
 Verified here: all Go tests; the store and platform against a real ClickHouse server; OIDC validation against a
 fake issuer (including forged/`alg:none`/foreign-client tokens); an end-to-end import, search, key and audit run.
-**Not run here** (no Docker in the dev sandbox): `docker-compose.yml`, the Keycloak realm import, and the browser login redirect
-against a real Keycloak. Expect to adjust the realm redirect URIs (`deploy/keycloak/tracewire-realm.json`) and `KEYCLOAK_PUBLIC_URL` for your host names.
+**Also run against the real stack** (`docker compose up` with ClickHouse 25.8, Postgres 17 and Keycloak 26.0): the Keycloak realm
+import, the browser sign-in (authorization code + PKCE) landing on the Explorer as an `admin`, an authenticated Quick Analyze
+upload whose events, user record and audit entries then appeared in `tracewire_logs` / `tracewire_platform`, and 401s for a
+missing or forged token. Differences from a normal host, none of which affect the config: the `clickhouse` file-descriptor
+`ulimits` had to be lowered for the test sandbox, and the realm ships with roles but **no users**, so create one in Keycloak
+and give them a `tracewire-*` role. Adjust the realm redirect URIs (`deploy/keycloak/tracewire-realm.json`) and
+`KEYCLOAK_PUBLIC_URL` for your host names. Not tested: production TLS in front of Keycloak, or the multi-arch image from CI.
 
 ## Features
 

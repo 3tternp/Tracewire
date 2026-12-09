@@ -1,5 +1,5 @@
 # Tracewire stack: ClickHouse (log store DB + platform DB), Keycloak on Postgres, Tracewire.
-# NOT yet exercised end to end in CI: see README "Deployment status".
+# Verified end to end (Keycloak login, ClickHouse, Postgres): see README "Deployment status".
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
