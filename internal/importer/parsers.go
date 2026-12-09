@@ -480,7 +480,45 @@ func parseWinXML(r io.Reader, res *Result, emit func(store.Event)) error {
 		if u := firstOf(e.Fields, "TargetUserName", "SubjectUserName", "User"); u != "" {
 			e.Fields["user"] = u
 		}
+		winProcess(e.Fields)
 		emit(e)
+	}
+}
+
+// winProcess adds the normalised pid/ppid/process/cmd fields the Attack Chains
+// view links on. Security 4688 names the child NewProcessId and its creator
+// ProcessId; Sysmon uses ProcessId and ParentProcessId. Ids may be hex.
+func winProcess(f map[string]string) {
+	pid, ppid, img := f["ProcessId"], f["ParentProcessId"], f["Image"]
+	if f["NewProcessId"] != "" {
+		pid, ppid, img = f["NewProcessId"], f["ProcessId"], f["NewProcessName"]
+	}
+	num := func(s string) string {
+		base := 10
+		if strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X") {
+			s, base = s[2:], 16
+		}
+		n, err := strconv.ParseUint(s, base, 64)
+		if err != nil {
+			return ""
+		}
+		return strconv.FormatUint(n, 10)
+	}
+	if pid = num(pid); pid == "" {
+		return
+	}
+	f["pid"] = pid
+	if v := num(ppid); v != "" {
+		f["ppid"] = v
+	}
+	if i := strings.LastIndexAny(img, `\/`); i >= 0 {
+		img = img[i+1:]
+	}
+	if img != "" {
+		f["process"] = img
+	}
+	if c := f["CommandLine"]; c != "" {
+		f["cmd"] = c
 	}
 }
 

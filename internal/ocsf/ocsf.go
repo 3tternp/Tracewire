@@ -52,10 +52,41 @@ var statusID = map[string]int{"Success": 1, "Failure": 2, "Unknown": 0}
 type record struct {
 	shape, source, eventID, host, user, ip, action, severity, message, raw string
 	t                                                                      time.Time
+	proc                                                                   procInfo
+}
+
+// procInfo is the process a log line is about and, when the source reports
+// it, that process's parent.
+type procInfo struct {
+	pid, ppid, name, parentName, cmd string
+}
+
+func (p procInfo) any() bool { return p.pid != "" || p.name != "" || p.ppid != "" }
+
+// pidStr normalises a process id: decimal stays as is, Windows hex ("0x1a4")
+// becomes decimal, anything that is not a non-negative integer is dropped.
+func pidStr(s string) string {
+	s = strings.TrimSpace(s)
+	base := 10
+	if strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X") {
+		s, base = s[2:], 16
+	}
+	n, err := strconv.ParseUint(s, base, 64)
+	if err != nil {
+		return ""
+	}
+	return strconv.FormatUint(n, 10)
+}
+
+func baseName(p string) string {
+	if i := strings.LastIndexAny(p, `\/`); i >= 0 && i < len(p)-1 {
+		return p[i+1:]
+	}
+	return p
 }
 
 var (
-	reSyslog = regexp.MustCompile(`^(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+([\w.\-/]+)(?:\[\d+\])?:\s*(.*)$`)
+	reSyslog = regexp.MustCompile(`^(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+([\w.\-/]+)(?:\[(\d+)\])?:\s*(.*)$`)
 	reUser   = regexp.MustCompile(`for (?:invalid user )?(\S+)`)
 	reFrom   = regexp.MustCompile(`from (\d+\.\d+\.\d+\.\d+)`)
 	reIP     = regexp.MustCompile(`\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b`)
@@ -144,14 +175,15 @@ func flatten(input string, now time.Time) record {
 		if strings.Contains(m[3], "sshd") || strings.Contains(m[3], "sudo") || strings.Contains(m[3], "login") {
 			src = "Linux Auth"
 		}
-		r := record{shape: "syslog_text", t: t, source: src, eventID: m[3], host: m[2], action: m[4], message: m[4], raw: text, severity: "info"}
-		if u := reUser.FindStringSubmatch(m[4]); u != nil {
+		r := record{shape: "syslog_text", t: t, source: src, eventID: m[3], host: m[2], action: m[5], message: m[5], raw: text, severity: "info",
+			proc: procInfo{pid: pidStr(m[4]), name: m[3]}}
+		if u := reUser.FindStringSubmatch(m[5]); u != nil {
 			r.user = u[1]
 		}
-		if f := reFrom.FindStringSubmatch(m[4]); f != nil {
+		if f := reFrom.FindStringSubmatch(m[5]); f != nil {
 			r.ip = f[1]
 		}
-		if regexp.MustCompile(`(?i)fail|invalid|deny|denied`).MatchString(m[4]) {
+		if regexp.MustCompile(`(?i)fail|invalid|deny|denied`).MatchString(m[5]) {
 			r.severity = "high"
 		}
 		return r
@@ -168,6 +200,20 @@ func orStr(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// windowsProc reads the process of Security 4688 (NewProcessId is the new
+// process and ProcessId its creator) or of Sysmon (ProcessId and ParentProcessId).
+func windowsProc(d map[string]any) procInfo {
+	if d == nil {
+		return procInfo{}
+	}
+	if d["NewProcessId"] != nil {
+		return procInfo{pid: pidStr(str(d, "NewProcessId")), ppid: pidStr(str(d, "ProcessId")),
+			name: baseName(str(d, "NewProcessName")), parentName: baseName(str(d, "ParentProcessName")), cmd: str(d, "CommandLine")}
+	}
+	return procInfo{pid: pidStr(str(d, "ProcessId")), ppid: pidStr(str(d, "ParentProcessId")),
+		name: baseName(str(d, "Image")), parentName: baseName(str(d, "ParentImage")), cmd: str(d, "CommandLine")}
 }
 
 func flattenJSON(o map[string]any, raw string, now time.Time) record {
@@ -187,7 +233,8 @@ func flattenJSON(o map[string]any, raw string, now time.Time) record {
 				ts = parseTime(str(tc, "@SystemTime", "SystemTime"), now)
 			}
 			return record{shape: "windows_event_log", t: ts, source: "Windows Security", eventID: eid, host: str(sys, "Computer"),
-				user: orStr(str(data, "TargetUserName"), str(data, "SubjectUserName")), ip: str(data, "IpAddress"), severity: "info", raw: raw}
+				user: orStr(str(data, "TargetUserName"), str(data, "SubjectUserName")), ip: str(data, "IpAddress"), severity: "info", raw: raw,
+				proc: windowsProc(data)}
 		}
 	}
 	// journald
@@ -197,7 +244,8 @@ func flattenJSON(o map[string]any, raw string, now time.Time) record {
 		if us, err := strconv.ParseInt(str(o, "__REALTIME_TIMESTAMP"), 10, 64); err == nil {
 			ts = time.UnixMicro(us).UTC()
 		}
-		return record{shape: "journald", t: ts, source: "Linux Syslog", eventID: orStr(str(o, "SYSLOG_IDENTIFIER"), "syslog"), host: str(o, "_HOSTNAME"), user: str(o, "_UID"), action: msg, message: msg, severity: "info", raw: raw}
+		return record{shape: "journald", t: ts, source: "Linux Syslog", eventID: orStr(str(o, "SYSLOG_IDENTIFIER"), "syslog"), host: str(o, "_HOSTNAME"), user: str(o, "_UID"), action: msg, message: msg, severity: "info", raw: raw,
+			proc: procInfo{pid: pidStr(str(o, "_PID")), name: orStr(str(o, "_COMM"), str(o, "SYSLOG_IDENTIFIER")), cmd: str(o, "_CMDLINE")}}
 	}
 	shape := "generic_json"
 	if o["action"] != nil || o["source"] != nil {
@@ -208,7 +256,10 @@ func flattenJSON(o map[string]any, raw string, now time.Time) record {
 	return record{shape: shape, t: parseTime(str(o, "timestamp", "time", "@timestamp"), now),
 		source: orStr(str(o, "source", "product", "vendor"), "Unknown"), eventID: str(o, "event_id", "id"),
 		host: str(o, "hostname", "host", "computer"), user: str(o, "username", "user"), ip: str(o, "ip_address", "ip", "src_ip"),
-		action: act, message: orStr(msg, act), severity: orStr(str(o, "severity", "level"), "info"), raw: raw}
+		action: act, message: orStr(msg, act), severity: orStr(str(o, "severity", "level"), "info"), raw: raw,
+		proc: procInfo{pid: pidStr(str(o, "pid", "process_id", "ProcessId")), ppid: pidStr(str(o, "ppid", "parent_pid", "ParentProcessId")),
+			name: orStr(str(o, "process", "process_name", "Image", "image", "exe"), ""), parentName: str(o, "parent_process", "parent_name", "ParentImage"),
+			cmd: str(o, "cmd", "cmdline", "command_line", "CommandLine")}}
 }
 
 type verdict struct {
@@ -316,6 +367,32 @@ func build(r record) map[string]any {
 		out["device"] = map[string]any{"hostname": r.host}
 		obs = append(obs, map[string]string{"name": "device.hostname", "type": "Hostname", "value": r.host})
 	}
+	if p := r.proc; p.any() {
+		proc := map[string]any{}
+		if p.pid != "" {
+			n, _ := strconv.ParseUint(p.pid, 10, 64)
+			proc["pid"] = n
+		}
+		if p.name != "" {
+			proc["name"] = p.name
+			obs = append(obs, map[string]string{"name": "process.name", "type": "Process Name", "value": p.name})
+		}
+		if p.cmd != "" {
+			proc["cmd_line"] = p.cmd
+		}
+		if p.ppid != "" || p.parentName != "" {
+			parent := map[string]any{}
+			if p.ppid != "" {
+				n, _ := strconv.ParseUint(p.ppid, 10, 64)
+				parent["pid"] = n
+			}
+			if p.parentName != "" {
+				parent["name"] = p.parentName
+			}
+			proc["parent_process"] = parent
+		}
+		out["process"] = proc
+	}
 	out["observables"] = obs
 	return out
 }
@@ -339,6 +416,9 @@ func FromEvent(e *store.Event) map[string]any {
 			r.source = "Linux Auth"
 		}
 	}
+	r.proc = procInfo{pid: pidStr(orStr(f["pid"], f["ProcessId"])), ppid: pidStr(orStr(f["ppid"], f["ParentProcessId"])),
+		name: orStr(f["process"], orStr(f["process_name"], orStr(f["Image"], f["image"]))), parentName: f["parent_process"],
+		cmd: orStr(f["cmd"], orStr(f["cmdline"], f["command_line"]))}
 	b, _ := json.Marshal(map[string]any{"time": e.Time, "source": e.Source, "host": e.Host, "level": e.Level, "msg": e.Msg, "fields": e.Fields})
 	r.raw = string(b)
 	return build(r)
