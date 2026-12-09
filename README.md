@@ -1,7 +1,7 @@
 # Tracewire
 
-A lightweight, single-binary SIEM: ingest logs, detect threats, hunt through events.
-Go standard library only, no database, no external services.
+A lightweight, single-binary SIEM: ingest logs, import offline logs, enrich with 300+ open OSINT
+sources, detect threats, hunt through events. Go standard library only, no database.
 
 ## Quick start
 
@@ -11,7 +11,8 @@ TRACEWIRE_KEY=changeme ./tracewire -addr :8080 -syslog :5514
 # open http://localhost:8080 and paste the key into the header box
 ```
 
-Flags: `-addr`, `-data` (event storage dir), `-rules` (rule dir), `-syslog` (UDP addr), `-retention-days`.
+Flags: `-addr`, `-data` (event storage dir), `-rules` (rule dir), `-syslog` (UDP addr), `-retention-days`,
+`-intel` (feed directory), `-intel-sync 6h` (auto re-sync feeds).
 
 ## Ingest
 
@@ -23,6 +24,63 @@ curl -XPOST localhost:8080/api/ingest -H 'X-API-Key: changeme' \
 # Syslog (RFC 3164)
 logger -n 127.0.0.1 -P 5514 -d "Failed login for root"
 ```
+
+## Offline log import
+
+Upload files from the **Import** tab (drag and drop), `POST /api/import`, or the CLI (stop the
+server first; the CLI writes straight into the data directory):
+
+```bash
+tracewire import -data ./data auth.log access.log fw.cef cloudtrail.json.gz export.csv
+curl -XPOST 'localhost:8080/api/import?format=auto' -H 'X-API-Key: changeme' \
+  -F file=@auth.log -F file=@siem-export.zip
+```
+
+The format is auto-detected per file (override with `-format` / `?format=`). Imported events keep
+their original timestamps, are stored in time order, enriched, and run through the detection rules
+(`detect=false` / `-no-detect` to skip). Each event records `import.file` and `import.format`.
+
+| Format | Notes |
+|--------|-------|
+| `ndjson` | JSON lines, JSON arrays; nested keys flattened (`user.id`) |
+| `suricata` | EVE JSON (detected inside ndjson by `event_type` + `src_ip`) |
+| `cloudtrail` | AWS CloudTrail `{"Records":[...]}` |
+| `cef`, `leef` | ArcSight CEF, IBM QRadar LEEF, with or without a syslog prefix |
+| `syslog` | RFC 3164 / 5424, auth.log, messages; `-year` for lines without one |
+| `apache` | Apache/nginx combined access logs |
+| `winxml` | Windows Event XML (`wevtutil qe Security /f:xml`, Sysmon exports) |
+| `zeek` | Zeek TSV logs (`conn.log`, `dns.log`, ...) |
+| `csv` | Header row; time, host, level and message columns are auto-mapped |
+| `text` | One event per line |
+
+`.gz` and `.zip` archives are unwrapped. Binary `.evtx` is not parsed directly: export it with
+`wevtutil` or `Get-WinEvent | Export-Csv` first.
+
+## Threat-intel enrichment (315 sources)
+
+`tracewire intel list` prints the catalogue (`internal/intel/catalog.json`). It has three kinds of source:
+
+| Kind | Count | What Tracewire does with it |
+|------|------:|-----------------------------|
+| `feed` | 93 | Downloads the bulk list (`intel sync`) and matches it **offline** against every event |
+| `api` | 62 | Runs a live lookup on demand (`intel lookup -run`, UI "Run API lookups"). Keyless ones just run; keyed ones read the key from an env var such as `VT_API_KEY`, `OTX_API_KEY`, `ABUSEIPDB_API_KEY`, `SHODAN_API_KEY` and are skipped if it is unset |
+| `pivot` | 160 | Builds a ready-to-click analyst link (VirusTotal, Shodan, urlscan, MalwareBazaar, NVD, ...) for any indicator; never fetched by Tracewire |
+
+```bash
+tracewire intel sync                  # download all feeds into ./intel (or: sync abusech-feodo-recommended ...)
+tracewire intel lookup 203.0.113.50   # local feed hits + pivot links; add -run for live API lookups
+```
+
+Every ingested or imported event has its IPs, domains, URLs, hashes, emails and CVEs extracted into
+`ioc.*` fields. Indicators found in a synced feed (private IPs excluded; subdomains match a listed
+parent domain; IPs match CIDR blocks) add `ti.hit=true`, `ti.sources`, `ti.iocs` and `ti.count`, so
+they are searchable (`ti.hit=true AND host=web-1`) and usable in rules. `rules.d/threat-intel.json`
+ships two (any hit, and 3+ hits from one host in 5 minutes).
+
+**About the catalogue:** URLs are curated from public documentation but cannot be guaranteed to stay
+live. `intel sync` reports each feed as `ok` or `FAIL` with the reason, so dead or moved feeds are
+visible. Some sources have their own terms (free for non-commercial use, rate limits, attribution);
+check them before relying on a source. Edit `catalog.json` to add, remove or fix entries.
 
 ## Hunt language
 
@@ -51,6 +109,11 @@ window. Without `threshold`, every match fires.
 | Method | Path | Purpose |
 |--------|------|---------|
 | POST | `/api/ingest` | JSON / NDJSON events |
+| POST | `/api/import` | Offline log files (multipart or raw), `?format=&source=&host=&year=&detect=` |
+| GET | `/api/intel/sources` | Catalogue + summary (`?kind=&ioc=&q=`) |
+| GET | `/api/intel/lookup?ioc=` | Local feed hits, pivot links, runnable APIs |
+| POST | `/api/intel/lookup/run?ioc=` | Execute ready API sources |
+| POST/GET | `/api/intel/sync` | Start / inspect a feed sync |
 | GET | `/api/search?q=&limit=&since_min=` | Hunt |
 | GET | `/api/alerts` | Alerts, newest first |
 | POST | `/api/alerts/{id}/status` | `open` / `ack` / `closed` |
@@ -63,6 +126,9 @@ All but `/healthz` need `X-API-Key` when `TRACEWIRE_KEY` is set.
 
 - **Store:** append-only day-segmented JSONL, mirrored in memory; retention drops whole segments.
 - **Detection:** streaming evaluation on ingest, per-(rule, group) sliding windows.
+- **Import:** content-sniffing format detection, per-format parsers, batch time-sorted storage.
+- **Intel:** embedded catalogue, per-feed TSV cache reloaded at start, in-memory index (exact + CIDR + parent domain).
+- **Alerts** persist to `data/alerts.jsonl` and survive restarts.
 - **UI:** one embedded HTML file, no build step.
 
 ## Development

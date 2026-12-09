@@ -6,6 +6,7 @@
 package rules
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -51,6 +52,8 @@ type Engine struct {
 	alerts  []*Alert
 	seq     int
 	OnAlert func(*Alert)
+
+	persist *os.File
 }
 
 type hit struct {
@@ -158,6 +161,7 @@ func (e *Engine) Evaluate(ev *store.Event) []*Alert {
 			Time: ev.Time, Group: group, Count: len(ids), EventIDs: ids, Tags: r.Tags, Status: "open",
 		}
 		e.alerts = append(e.alerts, a)
+		e.save(a)
 		fired = append(fired, a)
 	}
 	cb := e.OnAlert
@@ -187,8 +191,71 @@ func (e *Engine) SetStatus(id, status string) bool {
 	for _, a := range e.alerts {
 		if a.ID == id {
 			a.Status = status
+			e.save(a)
 			return true
 		}
 	}
 	return false
+}
+
+// AlertCount returns the number of alerts raised so far.
+func (e *Engine) AlertCount() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.alerts)
+}
+
+// Persist loads alerts from path (last snapshot per ID wins) and appends every new
+// alert or status change to it, so alerts survive restarts and offline imports.
+func (e *Engine) Persist(path string) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	byID := map[string]*Alert{}
+	var order []string
+	if f, err := os.Open(path); err == nil {
+		sc := bufio.NewScanner(f)
+		sc.Buffer(make([]byte, 1<<20), 8<<20)
+		for sc.Scan() {
+			var a Alert
+			if json.Unmarshal(sc.Bytes(), &a) == nil && a.ID != "" {
+				if _, seen := byID[a.ID]; !seen {
+					order = append(order, a.ID)
+				}
+				cp := a
+				byID[a.ID] = &cp
+			}
+		}
+		f.Close()
+	}
+	for _, id := range order {
+		e.alerts = append(e.alerts, byID[id])
+		var n int
+		if _, err := fmt.Sscanf(id, "A-%d", &n); err == nil && n > e.seq {
+			e.seq = n
+		}
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	e.persist = f
+	return nil
+}
+
+// ClosePersist flushes and closes the persistence file.
+func (e *Engine) ClosePersist() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.persist != nil {
+		e.persist.Close()
+		e.persist = nil
+	}
+}
+
+func (e *Engine) save(a *Alert) {
+	if e.persist == nil {
+		return
+	}
+	b, _ := json.Marshal(a)
+	e.persist.Write(append(b, '\n'))
 }

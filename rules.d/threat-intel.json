@@ -1,0 +1,6 @@
+[
+  {"id":"ti-feed-hit","name":"Event references an indicator listed by a threat-intel feed","severity":"high",
+   "query":"ti.hit=true","tags":["threat-intel"]},
+  {"id":"ti-feed-hit-burst","name":"Same host touching 3+ listed indicators in 5 minutes","severity":"critical",
+   "query":"ti.hit=true","threshold":3,"window_sec":300,"group_by":"host","tags":["threat-intel"]}
+]

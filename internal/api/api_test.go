@@ -1,12 +1,18 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/3tternp/tracewire/internal/intel"
 	"github.com/3tternp/tracewire/internal/rules"
 	"github.com/3tternp/tracewire/internal/store"
 )
@@ -58,5 +64,101 @@ func TestAuthIngestSearchAlert(t *testing.T) {
 	}
 	if c, _ = do(t, "POST", ts.URL+"/api/alerts/A-00001/status", "k", `{"status":"closed"}`); c != 200 {
 		t.Fatalf("status: %d", c)
+	}
+}
+
+func newIntelServer(t *testing.T) (*httptest.Server, *Server) {
+	st, _ := store.Open(t.TempDir())
+	eng := rules.New()
+	if err := eng.LoadDir("../../rules.d"); err != nil {
+		t.Fatal(err)
+	}
+	cat, _ := intel.LoadCatalog()
+	idx := intel.NewIndex()
+	idx.Add("test-feed", intel.TypeIP, "203.0.113.50")
+	srv := &Server{Store: st, Engine: eng, Catalog: cat, Index: idx, Syncer: &intel.Syncer{Dir: t.TempDir(), Index: idx}}
+	return httptest.NewServer(srv.Handler()), srv
+}
+
+func TestImportMultipartEnrichDetect(t *testing.T) {
+	ts, srv := newIntelServer(t)
+	defer ts.Close()
+	auth := "Mar  1 10:00:%02d web-1 sshd[1]: Failed login for root from 203.0.113.50 port 22\n"
+	var logs strings.Builder
+	for i := 0; i < 5; i++ {
+		logs.WriteString(fmt.Sprintf(auth, i))
+	}
+	logs.WriteString("Mar  1 09:00:00 web-1 cron[2]: harmless job\n") // older line after newer ones
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("file", "auth.log")
+	fw.Write([]byte(logs.String()))
+	fw2, _ := mw.CreateFormFile("file", "access.log")
+	fw2.Write([]byte(`198.51.100.1 - - [01/Mar/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 5 "-" "x"` + "\n"))
+	mw.Close()
+	req, _ := http.NewRequest("POST", ts.URL+"/api/import?year=2026", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(b), `"events":7`) || !strings.Contains(string(b), `"format":"syslog"`) || !strings.Contains(string(b), `"format":"apache"`) {
+		t.Fatalf("import: %d %s", res.StatusCode, b)
+	}
+	if srv.Store.Len() != 7 {
+		t.Fatalf("stored %d", srv.Store.Len())
+	}
+	var first *store.Event
+	srv.Store.Scan(func(e *store.Event) bool { first = e; return false })
+	if first.Time.Hour() != 10 || first.Time.Second() != 4 {
+		t.Errorf("newest event not newest: %v", first.Time)
+	}
+	hit := 0
+	srv.Store.Scan(func(e *store.Event) bool {
+		if e.Fields["ti.hit"] == "true" && e.Fields["ti.sources"] == "test-feed" {
+			hit++
+		}
+		return true
+	})
+	if hit != 5 {
+		t.Errorf("ti-enriched events: %d", hit)
+	}
+	_, ab := do(t, "GET", ts.URL+"/api/alerts", "", "")
+	if !strings.Contains(ab, "ti-feed-hit-burst") || !strings.Contains(ab, "ti-feed-hit") {
+		t.Errorf("alerts: %s", ab)
+	}
+	_, sb := do(t, "GET", ts.URL+"/api/search?q="+url.QueryEscape("ti.hit=true AND ti.sources=test-feed"), "", "")
+	if !strings.Contains(sb, `"count":5`) {
+		t.Errorf("search on ti fields: %s", sb)
+	}
+	// no-detect imports store without alerting
+	before := srv.Engine.AlertCount()
+	c, _ := do(t, "POST", ts.URL+"/api/import?format=text&detect=false&filename=x.txt", "", "hit 203.0.113.50\nhit 203.0.113.50\nhit 203.0.113.50\n")
+	if c != 200 || srv.Engine.AlertCount() != before {
+		t.Errorf("detect=false raised alerts (%d -> %d)", before, srv.Engine.AlertCount())
+	}
+}
+
+func TestIntelEndpoints(t *testing.T) {
+	ts, _ := newIntelServer(t)
+	defer ts.Close()
+	_, b := do(t, "GET", ts.URL+"/api/intel/sources?kind=feed", "", "")
+	var out struct {
+		Summary intel.Summary
+		Count   int
+	}
+	if err := json.Unmarshal([]byte(b), &out); err != nil || out.Summary.Total < 250 || out.Count != out.Summary.ByKind["feed"] {
+		t.Fatalf("sources: %v %s", err, b[:min(200, len(b))])
+	}
+	_, b = do(t, "GET", ts.URL+"/api/intel/lookup?ioc=203.0.113.50", "", "")
+	if !strings.Contains(b, `"hits":["test-feed"]`) || !strings.Contains(b, "virustotal.com/gui/ip-address/203.0.113.50") {
+		t.Errorf("lookup: %s", b[:min(300, len(b))])
+	}
+	if c, _ := do(t, "GET", ts.URL+"/api/intel/lookup?ioc=%3F%3F", "", ""); c != 400 {
+		t.Errorf("bad ioc: %d", c)
+	}
+	if c, _ := do(t, "GET", ts.URL+"/api/intel/sync", "", ""); c != 200 {
+		t.Errorf("sync status: %d", c)
 	}
 }

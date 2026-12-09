@@ -47,8 +47,7 @@ type Store struct {
 	dir    string
 	events []*Event
 	nextID uint64
-	cur    *os.File
-	curDay string
+	files  map[string]*os.File // open segment handles by day
 }
 
 // Open loads existing segments from dir (created if missing).
@@ -56,7 +55,7 @@ func Open(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	s := &Store{dir: dir, nextID: 1}
+	s := &Store{dir: dir, nextID: 1, files: map[string]*os.File{}}
 	files, _ := filepath.Glob(filepath.Join(dir, "events-*.jsonl"))
 	sort.Strings(files)
 	for _, f := range files {
@@ -81,32 +80,77 @@ func Open(dir string) (*Store, error) {
 	return s, nil
 }
 
-// Append assigns an ID, persists and indexes the event.
-func (s *Store) Append(e Event) (*Event, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *Store) segment(day string) (*os.File, error) {
+	if f, ok := s.files[day]; ok {
+		return f, nil
+	}
+	if len(s.files) >= 64 { // bound open handles during wide-ranging imports
+		for d, f := range s.files {
+			f.Close()
+			delete(s.files, d)
+		}
+	}
+	f, err := os.OpenFile(filepath.Join(s.dir, fmt.Sprintf("events-%s.jsonl", day)), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	s.files[day] = f
+	return f, nil
+}
+
+func (s *Store) write(e *Event) error {
 	if e.Time.IsZero() {
 		e.Time = time.Now().UTC()
 	}
+	e.Time = e.Time.UTC()
 	e.ID = s.nextID
 	s.nextID++
-	day := e.Time.UTC().Format("2006-01-02")
-	if s.cur == nil || day != s.curDay {
-		if s.cur != nil {
-			s.cur.Close()
-		}
-		f, err := os.OpenFile(filepath.Join(s.dir, fmt.Sprintf("events-%s.jsonl", day)), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			return nil, err
-		}
-		s.cur, s.curDay = f, day
+	f, err := s.segment(e.Time.Format("2006-01-02"))
+	if err != nil {
+		return err
 	}
 	b, _ := json.Marshal(e)
-	if _, err := s.cur.Write(append(b, '\n')); err != nil {
+	_, err = f.Write(append(b, '\n'))
+	return err
+}
+
+// Append assigns an ID, persists and indexes the event, keeping time order.
+func (s *Store) Append(e Event) (*Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.write(&e); err != nil {
 		return nil, err
 	}
-	s.events = append(s.events, &e)
-	return &e, nil
+	ev := e
+	n := len(s.events)
+	if n == 0 || !ev.Time.Before(s.events[n-1].Time) {
+		s.events = append(s.events, &ev)
+	} else {
+		i := sort.Search(n, func(i int) bool { return s.events[i].Time.After(ev.Time) })
+		s.events = append(s.events, nil)
+		copy(s.events[i+1:], s.events[i:])
+		s.events[i] = &ev
+	}
+	return &ev, nil
+}
+
+// AppendBatch stores many events (e.g. an offline import), sorting by time once.
+// The returned events are in time order.
+func (s *Store) AppendBatch(batch []Event) ([]*Event, error) {
+	sort.SliceStable(batch, func(i, j int) bool { return batch[i].Time.Before(batch[j].Time) })
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]*Event, 0, len(batch))
+	for i := range batch {
+		if err := s.write(&batch[i]); err != nil {
+			return out, err
+		}
+		ev := batch[i]
+		out = append(out, &ev)
+	}
+	s.events = append(s.events, out...)
+	sort.SliceStable(s.events, func(i, j int) bool { return s.events[i].Time.Before(s.events[j].Time) })
+	return out, nil
 }
 
 // Scan calls fn for each event newest-first until fn returns false.
@@ -134,6 +178,12 @@ func (s *Store) Purge(keepDays int) int {
 	for _, f := range files {
 		day := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), "events-"), ".jsonl")
 		if day < cutoff {
+			s.mu.Lock()
+			if h, ok := s.files[day]; ok {
+				h.Close()
+				delete(s.files, day)
+			}
+			s.mu.Unlock()
 			if os.Remove(f) == nil {
 				removed++
 			}
@@ -154,8 +204,12 @@ func (s *Store) Purge(keepDays int) int {
 func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cur != nil {
-		return s.cur.Close()
+	var first error
+	for d, f := range s.files {
+		if err := f.Close(); err != nil && first == nil {
+			first = err
+		}
+		delete(s.files, d)
 	}
-	return nil
+	return first
 }

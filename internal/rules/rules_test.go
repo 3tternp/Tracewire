@@ -49,3 +49,29 @@ func TestSimpleRuleAndStatus(t *testing.T) {
 		t.Fatal("alert/status behaviour wrong")
 	}
 }
+
+func TestPersistAcrossRestart(t *testing.T) {
+	path := t.TempDir() + "/alerts.jsonl"
+	e := New()
+	if err := e.Persist(path); err != nil {
+		t.Fatal(err)
+	}
+	_ = e.SetRules([]*Rule{{ID: "s", Name: "n", Query: "host=a"}})
+	a := e.Evaluate(&store.Event{ID: 1, Time: time.Now(), Host: "a"})
+	e.Evaluate(&store.Event{ID: 2, Time: time.Now(), Host: "a"})
+	e.SetStatus(a[0].ID, "closed")
+	e.ClosePersist()
+
+	e2 := New()
+	if err := e2.Persist(path); err != nil {
+		t.Fatal(err)
+	}
+	_ = e2.SetRules([]*Rule{{ID: "s", Name: "n", Query: "host=a"}})
+	got := e2.Alerts()
+	if len(got) != 2 || got[1].Status != "closed" || got[0].Status != "open" {
+		t.Fatalf("reload: %+v", got)
+	}
+	if n := e2.Evaluate(&store.Event{ID: 3, Time: time.Now(), Host: "a"}); n[0].ID != "A-00003" {
+		t.Errorf("sequence not restored: %s", n[0].ID)
+	}
+}
