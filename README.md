@@ -103,6 +103,16 @@ its groups) all run inside ClickHouse, so they are exact however many events mat
 newest events up to 10,000 for `project`; displayed rows are capped at 5,000 and the result says when it is truncated.
 `where` must come before `summarize`/`project`/`order`/`take`.
 
+### Docker image
+Every push to `main` publishes a multi-arch image (amd64, arm64) to GitHub Container Registry via `.github/workflows/docker.yml`:
+
+```bash
+docker pull ghcr.io/3tternp/tracewire:latest
+docker run --rm -p 8080:8080 -e CLICKHOUSE_URL=http://clickhouse:8123 ghcr.io/3tternp/tracewire:latest
+```
+
+The first publish creates the package as private; make it public under the repository's Packages settings if others should pull it. To build locally: `docker build -t tracewire .` (the base images can be redirected with `--build-arg NODE_IMAGE=… GO_IMAGE=… RUN_IMAGE=…`, e.g. to a registry mirror).
+
 ### Quick Analyze
 Drop an offline log on the Quick Analyze page (`POST /api/analyze`) and one request detects the format, parses and stores it, runs the detection rules, and returns a dashboard: log types, OCSF classes, timeline, top hosts/users/IPs, alerts raised by the file, process chains, and an OSINT verdict for every public indicator (IPs, domains, hashes, URLs, CVEs). Verdicts come from the loaded threat feeds; the most frequent indicators are also sent to every API source that needs no key or has its key set, and analyst pivot links are listed for the rest. Lookups that cannot reach their source are reported, not hidden. `docs/samples/sysmon-attack.xml` is a sample to try.
 
