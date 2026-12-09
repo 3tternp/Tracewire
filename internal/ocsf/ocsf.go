@@ -53,6 +53,7 @@ type record struct {
 	shape, source, eventID, host, user, ip, action, severity, message, raw string
 	t                                                                      time.Time
 	proc                                                                   procInfo
+	sysmon                                                                 bool // event ids follow Microsoft-Windows-Sysmon
 }
 
 // procInfo is the process a log line is about and, when the source reports
@@ -232,7 +233,9 @@ func flattenJSON(o map[string]any, raw string, now time.Time) record {
 			if tc, ok := sys["TimeCreated"].(map[string]any); ok {
 				ts = parseTime(str(tc, "@SystemTime", "SystemTime"), now)
 			}
-			return record{shape: "windows_event_log", t: ts, source: "Windows Security", eventID: eid, host: str(sys, "Computer"),
+			prov, _ := sys["Provider"].(map[string]any)
+			sm := strings.Contains(strings.ToLower(str(prov, "@Name", "Name")+str(sys, "Channel")), "sysmon")
+			return record{shape: "windows_event_log", sysmon: sm, t: ts, source: "Windows Security", eventID: eid, host: str(sys, "Computer"),
 				user: orStr(str(data, "TargetUserName"), str(data, "SubjectUserName")), ip: str(data, "IpAddress"), severity: "info", raw: raw,
 				proc: windowsProc(data)}
 		}
@@ -274,7 +277,20 @@ var winAuth = map[string]verdict{
 	"4648": {clsAuth, "Logon", 1, "Success"}, "4672": {clsAuth, "Logon", 1, "Success"}, "4776": {clsAuth, "Authentication Ticket", 3, "Success"},
 }
 
+// sysmon maps Sysmon event ids to OCSF classes.
+var sysmon = map[string]verdict{
+	"1": {clsProcess, "Launch", 1, "Success"}, "5": {clsProcess, "Terminate", 2, "Success"},
+	"3": {clsNetwork, "Traffic", 6, "Success"}, "22": {clsDNS, "Query", 1, "Success"},
+	"11": {clsFile, "Create", 2, "Success"}, "23": {clsFile, "Delete", 4, "Success"}, "26": {clsFile, "Delete", 4, "Success"},
+	"2": {clsFile, "Update", 3, "Success"}, "12": {clsBase, "Unknown", 0, "Unknown"},
+}
+
 func classify(r record) verdict {
+	if r.sysmon {
+		if v, ok := sysmon[r.eventID]; ok {
+			return v
+		}
+	}
 	a := strings.ToLower(r.action + " " + r.message)
 	if v, ok := winAuth[r.eventID]; ok {
 		return v
@@ -408,6 +424,7 @@ func FromEvent(e *store.Event) map[string]any {
 	}
 	f := e.Fields
 	r.eventID = orStr(f["event_id"], f["EventID"])
+	r.sysmon = strings.Contains(strings.ToLower(f["provider"]+f["channel"]), "sysmon")
 	r.user = orStr(f["user"], orStr(f["username"], f["TargetUserName"]))
 	r.ip = orStr(f["src_ip"], orStr(f["ip"], orStr(f["ioc.ip"], f["IpAddress"])))
 	if r.source == "syslog" && (r.eventID == "" || r.eventID == "0") {

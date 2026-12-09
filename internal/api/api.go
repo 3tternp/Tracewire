@@ -415,6 +415,7 @@ func (s *Server) Handler() http.Handler {
 	s.registerFeatures(mux)
 	s.registerChain(mux)
 	mux.HandleFunc("POST /api/import", s.need(permIngest, s.handleImport))
+	mux.HandleFunc("POST /api/analyze", s.need(permIngest, s.handleAnalyze))
 	mux.HandleFunc("GET /api/import/formats", s.need(permRead, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, importer.Formats)
 	}))
@@ -509,20 +510,25 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 
 // ProcessBatch stores events in time order, enriching each, and (optionally) runs detection.
 func (s *Server) ProcessBatch(batch []store.Event, detect bool) error {
+	_, err := s.processBatch(batch, detect)
+	return err
+}
+
+func (s *Server) processBatch(batch []store.Event, detect bool) ([]*store.Event, error) {
 	en := s.enricher()
 	for i := range batch {
 		en.Enrich(&batch[i])
 	}
 	saved, err := s.Store.AppendBatch(batch)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if detect {
 		for _, e := range saved {
 			s.Engine.Evaluate(e)
 		}
 	}
-	return nil
+	return saved, nil
 }
 
 // ---- threat intel ----

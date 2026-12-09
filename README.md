@@ -103,6 +103,9 @@ its groups) all run inside ClickHouse, so they are exact however many events mat
 newest events up to 10,000 for `project`; displayed rows are capped at 5,000 and the result says when it is truncated.
 `where` must come before `summarize`/`project`/`order`/`take`.
 
+### Quick Analyze
+Drop an offline log on the Quick Analyze page (`POST /api/analyze`) and one request detects the format, parses and stores it, runs the detection rules, and returns a dashboard: log types, OCSF classes, timeline, top hosts/users/IPs, alerts raised by the file, process chains, and an OSINT verdict for every public indicator (IPs, domains, hashes, URLs, CVEs). Verdicts come from the loaded threat feeds; the most frequent indicators are also sent to every API source that needs no key or has its key set, and analyst pivot links are listed for the rest. Lookups that cannot reach their source are reported, not hidden. `docs/samples/sysmon-attack.xml` is a sample to try.
+
 ### Attack chains
 The Attack Chains page rebuilds process execution trees from `pid`, `ppid`, `process`, `cmd`, `user` event fields (`GET /api/chains?since_min=&alerted=1&q=`). Trees are per host, alerts are pinned to the process whose events triggered them, and the most severe chains rank first.
 

@@ -102,3 +102,16 @@ func TestProcessExtraction(t *testing.T) {
 		t.Fatal("unexpected process object")
 	}
 }
+
+func TestSysmonClasses(t *testing.T) {
+	for id, want := range map[string]string{"1": "Process Activity", "3": "Network Activity", "22": "DNS Activity", "11": "File System Activity"} {
+		o := FromEvent(&store.Event{Time: time.Now(), Source: "winevent", Msg: "EventID " + id, Fields: map[string]string{"event_id": id, "provider": "Microsoft-Windows-Sysmon"}})
+		if o["class_name"] != want {
+			t.Errorf("sysmon %s: got %v want %s", id, o["class_name"], want)
+		}
+	}
+	// the same id from another provider must not be read as Sysmon
+	if o := FromEvent(&store.Event{Time: time.Now(), Msg: "EventID 1", Fields: map[string]string{"event_id": "1", "provider": "Other"}}); o["class_name"] == "Process Activity" {
+		t.Error("non-sysmon event 1 classified as process")
+	}
+}
