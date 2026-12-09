@@ -1,0 +1,3336 @@
+[
+ {
+  "id": "abusech-feodo-recommended",
+  "name": "Feodo Tracker recommended C2 IPs",
+  "kind": "feed",
+  "category": "botnet-c2",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt",
+  "format": "lines"
+ },
+ {
+  "id": "abusech-feodo-aggressive",
+  "name": "Feodo Tracker aggressive C2 IPs",
+  "kind": "feed",
+  "category": "botnet-c2",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://feodotracker.abuse.ch/downloads/ipblocklist_aggressive.txt",
+  "format": "lines"
+ },
+ {
+  "id": "abusech-sslbl-ja3",
+  "name": "SSLBL malicious JA3 fingerprints",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://sslbl.abuse.ch/blacklist/ja3_fingerprints.csv",
+  "format": "csv:0"
+ },
+ {
+  "id": "abusech-urlhaus-hosts",
+  "name": "URLhaus malware hostfile",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://urlhaus.abuse.ch/downloads/hostfile/",
+  "format": "hosts",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-urlhaus-urls",
+  "name": "URLhaus malware URLs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://urlhaus.abuse.ch/downloads/text/",
+  "format": "lines",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-urlhaus-online",
+  "name": "URLhaus online malware URLs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://urlhaus.abuse.ch/downloads/text_online/",
+  "format": "lines",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-threatfox",
+  "name": "ThreatFox recent IOCs (mixed)",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "ip",
+   "domain",
+   "url",
+   "hash"
+  ],
+  "url": "https://threatfox.abuse.ch/export/csv/recent/",
+  "format": "scan",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-threatfox-ipport",
+  "name": "ThreatFox IP:port IOCs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://threatfox.abuse.ch/export/csv/ip-port/recent/",
+  "format": "scan",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-bazaar-sha256",
+  "name": "MalwareBazaar recent SHA256",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://bazaar.abuse.ch/export/txt/sha256/recent/",
+  "format": "lines",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-bazaar-md5",
+  "name": "MalwareBazaar recent MD5",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://bazaar.abuse.ch/export/txt/md5/recent/",
+  "format": "lines",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "abusech-bazaar-sha1",
+  "name": "MalwareBazaar recent SHA1",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://bazaar.abuse.ch/export/txt/sha1/recent/",
+  "format": "lines",
+  "note": "Since 21 Oct 2026 abuse.ch exports need a free Auth-Key (https://auth.abuse.ch/); this legacy URL returns 410. Not synced until the new export URL is configured."
+ },
+ {
+  "id": "blocklistde-all",
+  "name": "blocklist.de all",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/all.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-ssh",
+  "name": "blocklist.de ssh",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/ssh.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-apache",
+  "name": "blocklist.de apache",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/apache.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-mail",
+  "name": "blocklist.de mail",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/mail.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-ftp",
+  "name": "blocklist.de ftp",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/ftp.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-imap",
+  "name": "blocklist.de imap",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/imap.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-sip",
+  "name": "blocklist.de sip",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/sip.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-bots",
+  "name": "blocklist.de bots",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/bots.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-strongips",
+  "name": "blocklist.de strongips",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/strongips.txt",
+  "format": "lines"
+ },
+ {
+  "id": "blocklistde-bruteforcelogin",
+  "name": "blocklist.de bruteforcelogin",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://lists.blocklist.de/lists/bruteforcelogin.txt",
+  "format": "lines"
+ },
+ {
+  "id": "cins-badguys",
+  "name": "CINS Army bad guys",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://cinsscore.com/list/ci-badguys.txt",
+  "format": "lines"
+ },
+ {
+  "id": "dshield-block",
+  "name": "DShield top attacking /24s",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://feeds.dshield.org/block.txt",
+  "format": "cidr"
+ },
+ {
+  "id": "spamhaus-drop-v4",
+  "name": "Spamhaus DROP v4",
+  "kind": "feed",
+  "category": "hijacked",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.spamhaus.org/drop/drop_v4.json",
+  "format": "cidr"
+ },
+ {
+  "id": "et-compromised",
+  "name": "Emerging Threats compromised IPs",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://rules.emergingthreats.net/blockrules/compromised-ips.txt",
+  "format": "lines"
+ },
+ {
+  "id": "et-block-ips",
+  "name": "Emerging Threats block IPs",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://rules.emergingthreats.net/fwrules/emerging-Block-IPs.txt",
+  "format": "cidr"
+ },
+ {
+  "id": "tor-bulk-exit",
+  "name": "Tor bulk exit nodes",
+  "kind": "feed",
+  "category": "anonymizer",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://check.torproject.org/torbulkexitlist",
+  "format": "lines"
+ },
+ {
+  "id": "greensnow",
+  "name": "GreenSnow blocklist",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://blocklist.greensnow.co/greensnow.txt",
+  "format": "lines"
+ },
+ {
+  "id": "binarydefense-banlist",
+  "name": "Binary Defense banlist",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.binarydefense.com/banlist.txt",
+  "format": "lines"
+ },
+ {
+  "id": "talos-ip-blacklist",
+  "name": "Cisco Talos IP blacklist",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.talosintelligence.com/documents/ip-blacklist",
+  "format": "lines"
+ },
+ {
+  "id": "bruteforceblocker",
+  "name": "BruteForceBlocker",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://danger.rulez.sk/projects/bruteforceblocker/blist.php",
+  "format": "scan"
+ },
+ {
+  "id": "ipsum",
+  "name": "IPsum aggregated bad IPs",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/ipsum.txt",
+  "format": "lines"
+ },
+ {
+  "id": "ipsum-level3",
+  "name": "IPsum level 3+",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt",
+  "format": "lines"
+ },
+ {
+  "id": "ipsum-level5",
+  "name": "IPsum level 5+",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/5.txt",
+  "format": "lines"
+ },
+ {
+  "id": "ipsum-level8",
+  "name": "IPsum level 8+",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/8.txt",
+  "format": "lines"
+ },
+ {
+  "id": "firehol-firehol-level1",
+  "name": "FireHOL level 1",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-level2",
+  "name": "FireHOL level 2",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level2.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-level3",
+  "name": "FireHOL level 3",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level3.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-level4",
+  "name": "FireHOL level 4",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level4.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-abusers-1d",
+  "name": "FireHOL abusers 1d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_abusers_1d.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-abusers-30d",
+  "name": "FireHOL abusers 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_abusers_30d.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-anonymous",
+  "name": "FireHOL anonymous",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_anonymous.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-proxies",
+  "name": "FireHOL proxies",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_proxies.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-webclient",
+  "name": "FireHOL web clients",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_webclient.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-firehol-webserver",
+  "name": "FireHOL web servers",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_webserver.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-stopforumspam-1d",
+  "name": "StopForumSpam 1d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/stopforumspam_1d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-stopforumspam-7d",
+  "name": "StopForumSpam 7d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/stopforumspam_7d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-stopforumspam-30d",
+  "name": "StopForumSpam 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/stopforumspam_30d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-botscout-30d",
+  "name": "BotScout 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/botscout_30d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-php-spammers-30d",
+  "name": "Project Honey Pot spammers 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/php_spammers_30d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-php-harvesters-30d",
+  "name": "Project Honey Pot harvesters 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/php_harvesters_30d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-php-dictionary-30d",
+  "name": "Project Honey Pot dictionary 30d",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/php_dictionary_30d.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-ciarmy",
+  "name": "CI Army (FireHOL mirror)",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/ciarmy.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-bruteforceblocker",
+  "name": "BruteForceBlocker (FireHOL mirror)",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/bruteforceblocker.ipset",
+  "format": "cidr"
+ },
+ {
+  "id": "firehol-dshield",
+  "name": "DShield (FireHOL mirror)",
+  "kind": "feed",
+  "category": "aggregate",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/dshield.netset",
+  "format": "cidr"
+ },
+ {
+  "id": "dataplane-sshclient",
+  "name": "DataPlane.org sshclient",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/sshclient.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-sshpwauth",
+  "name": "DataPlane.org sshpwauth",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/sshpwauth.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-dnsrd",
+  "name": "DataPlane.org dnsrd",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/dnsrd.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-dnsrdany",
+  "name": "DataPlane.org dnsrdany",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/dnsrdany.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-dnsversion",
+  "name": "DataPlane.org dnsversion",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/dnsversion.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-sipinvitation",
+  "name": "DataPlane.org sipinvitation",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/sipinvitation.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-sipquery",
+  "name": "DataPlane.org sipquery",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/sipquery.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-sipregistration",
+  "name": "DataPlane.org sipregistration",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/sipregistration.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-vncrfb",
+  "name": "DataPlane.org vncrfb",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/vncrfb.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-telnetlogin",
+  "name": "DataPlane.org telnetlogin",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/telnetlogin.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-smtpdata",
+  "name": "DataPlane.org smtpdata",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/smtpdata.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "dataplane-smtpgreet",
+  "name": "DataPlane.org smtpgreet",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dataplane.org/smtpgreet.txt",
+  "format": "csv:2:|"
+ },
+ {
+  "id": "openphish",
+  "name": "OpenPhish community feed",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://openphish.com/feed.txt",
+  "format": "lines"
+ },
+ {
+  "id": "phishingdb-domains",
+  "name": "Phishing.Database active domains",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt",
+  "format": "lines"
+ },
+ {
+  "id": "phishingdb-links",
+  "name": "Phishing.Database active links",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-links-ACTIVE.txt",
+  "format": "lines"
+ },
+ {
+  "id": "phishingdb-ips",
+  "name": "Phishing.Database active IPs",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-IPs-ACTIVE.txt",
+  "format": "lines"
+ },
+ {
+  "id": "phishtank",
+  "name": "PhishTank online-valid",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://data.phishtank.com/data/online-valid.json",
+  "format": "scan"
+ },
+ {
+  "id": "phishstats",
+  "name": "PhishStats recent phishing",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://api.phishstats.info/api/phishing?_sort=-id&_size=200",
+  "format": "scan"
+ },
+ {
+  "id": "digitalside-domains",
+  "name": "DigitalSide latest domains",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://raw.githubusercontent.com/davidonzo/Threat-Intel/master/lists/latestdomains.txt",
+  "format": "lines"
+ },
+ {
+  "id": "digitalside-ips",
+  "name": "DigitalSide latest IPs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://raw.githubusercontent.com/davidonzo/Threat-Intel/master/lists/latestips.txt",
+  "format": "lines"
+ },
+ {
+  "id": "digitalside-urls",
+  "name": "DigitalSide latest URLs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://raw.githubusercontent.com/davidonzo/Threat-Intel/master/lists/latesturls.txt",
+  "format": "lines"
+ },
+ {
+  "id": "botvrij-domain",
+  "name": "Botvrij.eu domains",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.botvrij.eu/data/ioclist.domain.raw",
+  "format": "lines"
+ },
+ {
+  "id": "botvrij-ip",
+  "name": "Botvrij.eu destination IPs",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.botvrij.eu/data/ioclist.ip-dst.raw",
+  "format": "lines"
+ },
+ {
+  "id": "botvrij-sha256",
+  "name": "Botvrij.eu SHA256",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.botvrij.eu/data/ioclist.sha256.raw",
+  "format": "lines"
+ },
+ {
+  "id": "certpl-domains",
+  "name": "CERT Polska malicious domains",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://hole.cert.pl/domains/domains.txt",
+  "format": "lines"
+ },
+ {
+  "id": "bambenek-c2-ip",
+  "name": "Bambenek C2 IP master list",
+  "kind": "feed",
+  "category": "botnet-c2",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://osint.bambenekconsulting.com/feeds/c2-ipmasterlist.txt",
+  "format": "scan"
+ },
+ {
+  "id": "bambenek-c2-dom",
+  "name": "Bambenek C2 domain master list",
+  "kind": "feed",
+  "category": "botnet-c2",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://osint.bambenekconsulting.com/feeds/c2-dommasterlist.txt",
+  "format": "scan"
+ },
+ {
+  "id": "stevenblack-hosts",
+  "name": "StevenBlack unified hosts",
+  "kind": "feed",
+  "category": "adware-malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+  "format": "hosts"
+ },
+ {
+  "id": "hagezi-pro",
+  "name": "Hagezi DNS blocklist (pro)",
+  "kind": "feed",
+  "category": "adware-malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt",
+  "format": "lines"
+ },
+ {
+  "id": "malwarefilter-urlhaus",
+  "name": "Malware Filter URLhaus domains",
+  "kind": "feed",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains.txt",
+  "format": "lines"
+ },
+ {
+  "id": "malwarefilter-phishing",
+  "name": "Malware Filter phishing domains",
+  "kind": "feed",
+  "category": "phishing",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://malware-filter.gitlab.io/malware-filter/phishing-filter-domains.txt",
+  "format": "lines"
+ },
+ {
+  "id": "cisa-kev",
+  "name": "CISA Known Exploited Vulnerabilities",
+  "kind": "feed",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+  "format": "scan"
+ },
+ {
+  "id": "team-cymru-bogons",
+  "name": "Team Cymru full bogons v4",
+  "kind": "feed",
+  "category": "bogon",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.team-cymru.org/Services/Bogons/fullbogons-ipv4.txt",
+  "format": "cidr"
+ },
+ {
+  "id": "alienvault-reputation",
+  "name": "AlienVault IP reputation",
+  "kind": "feed",
+  "category": "attacker",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://reputation.alienvault.com/reputation.generic",
+  "format": "scan"
+ },
+ {
+  "id": "internetdb",
+  "name": "Shodan InternetDB",
+  "kind": "api",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://internetdb.shodan.io/{ioc}"
+ },
+ {
+  "id": "ipapi-com",
+  "name": "ip-api.com geolocation",
+  "kind": "api",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "http://ip-api.com/json/{ioc}?fields=66846719",
+  "note": "free for non-commercial use"
+ },
+ {
+  "id": "ipwhois-io",
+  "name": "ipwho.is geolocation",
+  "kind": "api",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://ipwho.is/{ioc}"
+ },
+ {
+  "id": "ipapi-co",
+  "name": "ipapi.co geolocation",
+  "kind": "api",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://ipapi.co/{ioc}/json/"
+ },
+ {
+  "id": "ipinfo-io",
+  "name": "IPinfo (keyless tier)",
+  "kind": "api",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://ipinfo.io/{ioc}/json"
+ },
+ {
+  "id": "rdap-ip",
+  "name": "RDAP IP registration",
+  "kind": "api",
+  "category": "whois",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://rdap.org/ip/{ioc}"
+ },
+ {
+  "id": "rdap-domain",
+  "name": "RDAP domain registration",
+  "kind": "api",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://rdap.org/domain/{ioc}"
+ },
+ {
+  "id": "crtsh",
+  "name": "crt.sh certificate transparency",
+  "kind": "api",
+  "category": "certificates",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://crt.sh/?q={ioc_enc}&output=json"
+ },
+ {
+  "id": "bgpview-ip",
+  "name": "BGPView IP/ASN",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.bgpview.io/ip/{ioc}"
+ },
+ {
+  "id": "ripestat-abuse-contact-finder",
+  "name": "RIPEstat abuse contact",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/abuse-contact-finder/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-prefix-overview",
+  "name": "RIPEstat prefix overview",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/prefix-overview/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-geoloc",
+  "name": "RIPEstat geolocation",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/geoloc/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-whois",
+  "name": "RIPEstat WHOIS",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/whois/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-reverse-dns-ip",
+  "name": "RIPEstat reverse DNS",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/reverse-dns-ip/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-blocklist",
+  "name": "RIPEstat blocklist membership",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/blocklist/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-network-info",
+  "name": "RIPEstat network info",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/network-info/data.json?resource={ioc}"
+ },
+ {
+  "id": "ripestat-as-overview",
+  "name": "RIPEstat AS overview",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/data/as-overview/data.json?resource={ioc}"
+ },
+ {
+  "id": "cloudflare-doh-a",
+  "name": "Cloudflare DoH A record",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://cloudflare-dns.com/dns-query?name={ioc_enc}&type=A",
+  "note": "sends Accept: application/dns-json"
+ },
+ {
+  "id": "google-dns-a",
+  "name": "Google DNS A record",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://dns.google/resolve?name={ioc_enc}&type=A"
+ },
+ {
+  "id": "google-dns-mx",
+  "name": "Google DNS MX record",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://dns.google/resolve?name={ioc_enc}&type=MX"
+ },
+ {
+  "id": "google-dns-txt",
+  "name": "Google DNS TXT record",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://dns.google/resolve?name={ioc_enc}&type=TXT"
+ },
+ {
+  "id": "google-dns-ptr",
+  "name": "Google DNS reverse lookup",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dns.google/resolve?name={ioc_ptr}&type=PTR"
+ },
+ {
+  "id": "hackertarget-hostsearch",
+  "name": "HackerTarget host search",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://api.hackertarget.com/hostsearch/?q={ioc_enc}",
+  "note": "free tier is rate limited"
+ },
+ {
+  "id": "hackertarget-dnslookup",
+  "name": "HackerTarget DNS lookup",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://api.hackertarget.com/dnslookup/?q={ioc_enc}"
+ },
+ {
+  "id": "hackertarget-whois",
+  "name": "HackerTarget WHOIS",
+  "kind": "api",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://api.hackertarget.com/whois/?q={ioc_enc}"
+ },
+ {
+  "id": "hackertarget-aslookup",
+  "name": "HackerTarget AS lookup",
+  "kind": "api",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.hackertarget.com/aslookup/?q={ioc_enc}"
+ },
+ {
+  "id": "hackertarget-reverseip",
+  "name": "HackerTarget reverse IP",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.hackertarget.com/reverseiplookup/?q={ioc_enc}"
+ },
+ {
+  "id": "otx-ip",
+  "name": "AlienVault OTX IPv4 general",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://otx.alienvault.com/api/v1/indicators/IPv4/{ioc}/general",
+  "auth": {
+   "env": "OTX_API_KEY",
+   "header": "X-OTX-API-KEY",
+   "prefix": ""
+  },
+  "note": "works keyless at low rate"
+ },
+ {
+  "id": "otx-domain",
+  "name": "AlienVault OTX domain general",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://otx.alienvault.com/api/v1/indicators/domain/{ioc}/general",
+  "auth": {
+   "env": "OTX_API_KEY",
+   "header": "X-OTX-API-KEY",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "otx-file",
+  "name": "AlienVault OTX file general",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://otx.alienvault.com/api/v1/indicators/file/{ioc}/general",
+  "auth": {
+   "env": "OTX_API_KEY",
+   "header": "X-OTX-API-KEY",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "otx-url",
+  "name": "AlienVault OTX URL general",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://otx.alienvault.com/api/v1/indicators/url/{ioc_enc}/general",
+  "auth": {
+   "env": "OTX_API_KEY",
+   "header": "X-OTX-API-KEY",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "threatminer-host",
+  "name": "ThreatMiner host",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip",
+   "domain"
+  ],
+  "url": "https://api.threatminer.org/v2/host.php?q={ioc_enc}&rt=1"
+ },
+ {
+  "id": "threatminer-sample",
+  "name": "ThreatMiner sample",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://api.threatminer.org/v2/sample.php?q={ioc_enc}&rt=1"
+ },
+ {
+  "id": "circl-hashlookup-sha256",
+  "name": "CIRCL hashlookup (known-good) SHA256",
+  "kind": "api",
+  "category": "known-good",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://hashlookup.circl.lu/lookup/sha256/{ioc}"
+ },
+ {
+  "id": "circl-hashlookup-sha1",
+  "name": "CIRCL hashlookup (known-good) SHA1",
+  "kind": "api",
+  "category": "known-good",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://hashlookup.circl.lu/lookup/sha1/{ioc}"
+ },
+ {
+  "id": "circl-hashlookup-md5",
+  "name": "CIRCL hashlookup (known-good) MD5",
+  "kind": "api",
+  "category": "known-good",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://hashlookup.circl.lu/lookup/md5/{ioc}"
+ },
+ {
+  "id": "circl-cve",
+  "name": "CIRCL CVE search",
+  "kind": "api",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://cve.circl.lu/api/cve/{ioc}"
+ },
+ {
+  "id": "nvd-cve",
+  "name": "NIST NVD CVE 2.0",
+  "kind": "api",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId={ioc}",
+  "auth": {
+   "env": "NVD_API_KEY",
+   "header": "apiKey",
+   "prefix": ""
+  },
+  "note": "key optional, raises rate limit"
+ },
+ {
+  "id": "epss",
+  "name": "FIRST EPSS score",
+  "kind": "api",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://api.first.org/data/v1/epss?cve={ioc}"
+ },
+ {
+  "id": "osv-vuln",
+  "name": "OSV vulnerability",
+  "kind": "api",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://api.osv.dev/v1/vulns/{ioc}"
+ },
+ {
+  "id": "emailrep",
+  "name": "EmailRep.io",
+  "kind": "api",
+  "category": "email",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://emailrep.io/{ioc}",
+  "auth": {
+   "env": "EMAILREP_API_KEY",
+   "header": "Key",
+   "prefix": ""
+  },
+  "note": "works keyless at low rate"
+ },
+ {
+  "id": "disify",
+  "name": "Disify disposable-email check",
+  "kind": "api",
+  "category": "email",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://www.disify.com/api/email/{ioc_enc}"
+ },
+ {
+  "id": "hudsonrock-email",
+  "name": "Hudson Rock infostealer check (email)",
+  "kind": "api",
+  "category": "breach",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email?email={ioc_enc}"
+ },
+ {
+  "id": "hudsonrock-domain",
+  "name": "Hudson Rock infostealer check (domain)",
+  "kind": "api",
+  "category": "breach",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-domain?domain={ioc_enc}"
+ },
+ {
+  "id": "urlscan-domain",
+  "name": "urlscan.io domain search",
+  "kind": "api",
+  "category": "sandbox",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://urlscan.io/api/v1/search/?q=domain:{ioc_enc}",
+  "auth": {
+   "env": "URLSCAN_API_KEY",
+   "header": "API-Key",
+   "prefix": ""
+  },
+  "note": "works keyless at low rate"
+ },
+ {
+  "id": "urlscan-ip",
+  "name": "urlscan.io IP search",
+  "kind": "api",
+  "category": "sandbox",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://urlscan.io/api/v1/search/?q=page.ip:{ioc_enc}",
+  "auth": {
+   "env": "URLSCAN_API_KEY",
+   "header": "API-Key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "wayback-available",
+  "name": "Wayback Machine availability",
+  "kind": "api",
+  "category": "archive",
+  "iocs": [
+   "domain",
+   "url"
+  ],
+  "url": "https://archive.org/wayback/available?url={ioc_enc}"
+ },
+ {
+  "id": "wayback-cdx",
+  "name": "Wayback Machine CDX index",
+  "kind": "api",
+  "category": "archive",
+  "iocs": [
+   "domain",
+   "url"
+  ],
+  "url": "https://web.archive.org/cdx/search/cdx?url={ioc_enc}&output=json&limit=20"
+ },
+ {
+  "id": "greynoise-community",
+  "name": "GreyNoise community",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.greynoise.io/v3/community/{ioc}",
+  "auth": {
+   "env": "GREYNOISE_API_KEY",
+   "header": "key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "virustotal-ip",
+  "name": "VirusTotal IP",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.virustotal.com/api/v3/ip_addresses/{ioc}",
+  "auth": {
+   "env": "VT_API_KEY",
+   "header": "x-apikey",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "virustotal-domain",
+  "name": "VirusTotal domain",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.virustotal.com/api/v3/domains/{ioc}",
+  "auth": {
+   "env": "VT_API_KEY",
+   "header": "x-apikey",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "virustotal-file",
+  "name": "VirusTotal file",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.virustotal.com/api/v3/files/{ioc}",
+  "auth": {
+   "env": "VT_API_KEY",
+   "header": "x-apikey",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "abuseipdb-check",
+  "name": "AbuseIPDB check",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.abuseipdb.com/api/v2/check?ipAddress={ioc_enc}&maxAgeInDays=90",
+  "auth": {
+   "env": "ABUSEIPDB_API_KEY",
+   "header": "Key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "shodan-host",
+  "name": "Shodan host",
+  "kind": "api",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.shodan.io/shodan/host/{ioc}?key=$SHODAN_API_KEY",
+  "auth": {
+   "env": "SHODAN_API_KEY",
+   "header": "",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "censys-host",
+  "name": "Censys host",
+  "kind": "api",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://search.censys.io/api/v2/hosts/{ioc}",
+  "auth": {
+   "env": "CENSYS_BASIC_AUTH",
+   "header": "Authorization",
+   "prefix": "Basic "
+  },
+  "note": "set CENSYS_BASIC_AUTH to base64(id:secret)"
+ },
+ {
+  "id": "ipqs-ip",
+  "name": "IPQualityScore IP",
+  "kind": "api",
+  "category": "fraud",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://ipqualityscore.com/api/json/ip/$IPQS_API_KEY/{ioc}",
+  "auth": {
+   "env": "IPQS_API_KEY",
+   "header": "",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "pulsedive-info",
+  "name": "Pulsedive indicator",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip",
+   "domain",
+   "url"
+  ],
+  "url": "https://pulsedive.com/api/info.php?indicator={ioc_enc}&key=$PULSEDIVE_API_KEY",
+  "auth": {
+   "env": "PULSEDIVE_API_KEY",
+   "header": "",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "hybrid-analysis-hash",
+  "name": "Hybrid Analysis hash",
+  "kind": "api",
+  "category": "sandbox",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.hybrid-analysis.com/api/v2/search/hash?hash={ioc}",
+  "auth": {
+   "env": "HYBRID_API_KEY",
+   "header": "api-key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "securitytrails-domain",
+  "name": "SecurityTrails domain",
+  "kind": "api",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://api.securitytrails.com/v1/domain/{ioc}",
+  "auth": {
+   "env": "SECURITYTRAILS_API_KEY",
+   "header": "APIKEY",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "hibp-breachedaccount",
+  "name": "Have I Been Pwned breached account",
+  "kind": "api",
+  "category": "breach",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://haveibeenpwned.com/api/v3/breachedaccount/{ioc_enc}?truncateResponse=false",
+  "auth": {
+   "env": "HIBP_API_KEY",
+   "header": "hibp-api-key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "crowdsec-cti",
+  "name": "CrowdSec CTI",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://cti.api.crowdsec.net/v2/smoke/{ioc}",
+  "auth": {
+   "env": "CROWDSEC_API_KEY",
+   "header": "x-api-key",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "xforce-ip",
+  "name": "IBM X-Force IP",
+  "kind": "api",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://api.xforce.ibmcloud.com/ipr/{ioc}",
+  "auth": {
+   "env": "XFORCE_BASIC_AUTH",
+   "header": "Authorization",
+   "prefix": "Basic "
+  },
+  "note": "set XFORCE_BASIC_AUTH to base64(key:password)"
+ },
+ {
+  "id": "pivot-ip-virustotal",
+  "name": "VirusTotal (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.virustotal.com/gui/ip-address/{ioc}"
+ },
+ {
+  "id": "pivot-ip-abuseipdb",
+  "name": "AbuseIPDB (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.abuseipdb.com/check/{ioc}"
+ },
+ {
+  "id": "pivot-ip-shodan",
+  "name": "Shodan (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.shodan.io/host/{ioc}"
+ },
+ {
+  "id": "pivot-ip-censys",
+  "name": "Censys (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://search.censys.io/hosts/{ioc}"
+ },
+ {
+  "id": "pivot-ip-greynoise",
+  "name": "GreyNoise Visualizer (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://viz.greynoise.io/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-otx",
+  "name": "AlienVault OTX (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://otx.alienvault.com/indicator/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-ipinfo",
+  "name": "IPinfo (IP)",
+  "kind": "pivot",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://ipinfo.io/{ioc}"
+ },
+ {
+  "id": "pivot-ip-talos",
+  "name": "Cisco Talos Reputation (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://talosintelligence.com/reputation_center/lookup?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-sans-isc",
+  "name": "SANS ISC (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://isc.sans.edu/ipinfo/{ioc}"
+ },
+ {
+  "id": "pivot-ip-urlhaus-host",
+  "name": "URLhaus host (IP)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://urlhaus.abuse.ch/host/{ioc}/"
+ },
+ {
+  "id": "pivot-ip-threatfox",
+  "name": "ThreatFox (IP)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://threatfox.abuse.ch/browse.php?search=ioc%3A{ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-spamhaus",
+  "name": "Spamhaus lookup (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://check.spamhaus.org/results/?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-bgp-he",
+  "name": "Hurricane Electric BGP (IP)",
+  "kind": "pivot",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://bgp.he.net/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-robtex",
+  "name": "Robtex (IP)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.robtex.com/ip-lookup/{ioc}"
+ },
+ {
+  "id": "pivot-ip-netlas",
+  "name": "Netlas (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://app.netlas.io/host/{ioc}/"
+ },
+ {
+  "id": "pivot-ip-zoomeye",
+  "name": "ZoomEye (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.zoomeye.org/searchResult?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-criminalip",
+  "name": "Criminal IP (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.criminalip.io/asset/report/{ioc}"
+ },
+ {
+  "id": "pivot-ip-hybrid-analysis",
+  "name": "Hybrid Analysis (IP)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.hybrid-analysis.com/search?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-urlscan",
+  "name": "urlscan.io (IP)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://urlscan.io/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-mxtoolbox",
+  "name": "MXToolbox blacklist (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://mxtoolbox.com/SuperTool.aspx?action=blacklist%3a{ioc_enc}&run=toolpage"
+ },
+ {
+  "id": "pivot-ip-fortiguard",
+  "name": "FortiGuard (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.fortiguard.com/search?q={ioc_enc}&engine=8"
+ },
+ {
+  "id": "pivot-ip-xforce",
+  "name": "IBM X-Force Exchange (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://exchange.xforce.ibmcloud.com/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-kaspersky",
+  "name": "Kaspersky OpenTIP (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://opentip.kaspersky.com/{ioc}/"
+ },
+ {
+  "id": "pivot-ip-dshield",
+  "name": "DShield (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.dshield.org/ipinfo.html?ip={ioc}"
+ },
+ {
+  "id": "pivot-ip-projecthoneypot",
+  "name": "Project Honey Pot (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.projecthoneypot.org/ip_{ioc}"
+ },
+ {
+  "id": "pivot-ip-stopforumspam",
+  "name": "StopForumSpam (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.stopforumspam.com/search/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-cleantalk",
+  "name": "CleanTalk blacklist (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://cleantalk.org/blacklists/{ioc}"
+ },
+ {
+  "id": "pivot-ip-bgpview",
+  "name": "BGPView (IP)",
+  "kind": "pivot",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://bgpview.io/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-ripestat",
+  "name": "RIPEstat (IP)",
+  "kind": "pivot",
+  "category": "network",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://stat.ripe.net/{ioc}"
+ },
+ {
+  "id": "pivot-ip-arin-rdap",
+  "name": "ARIN RDAP (IP)",
+  "kind": "pivot",
+  "category": "whois",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://search.arin.net/rdap/?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-dbip",
+  "name": "DB-IP (IP)",
+  "kind": "pivot",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://db-ip.com/{ioc}"
+ },
+ {
+  "id": "pivot-ip-whatismyipaddress",
+  "name": "WhatIsMyIPAddress (IP)",
+  "kind": "pivot",
+  "category": "geo",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://whatismyipaddress.com/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-ipqs",
+  "name": "IPQualityScore (IP)",
+  "kind": "pivot",
+  "category": "fraud",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/lookup/{ioc}"
+ },
+ {
+  "id": "pivot-ip-onyphe",
+  "name": "ONYPHE (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://search.onyphe.io/search?q=category%3Actiscan+ip%3A{ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-leakix",
+  "name": "LeakIX (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://leakix.net/host/{ioc}"
+ },
+ {
+  "id": "pivot-ip-securitytrails",
+  "name": "SecurityTrails (IP)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://securitytrails.com/list/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-viewdns-reverseip",
+  "name": "ViewDNS reverse IP (IP)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://viewdns.info/reverseip/?host={ioc_enc}&t=1"
+ },
+ {
+  "id": "pivot-ip-blacklistalert",
+  "name": "BlacklistAlert (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.blacklistalert.org/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-scamalytics",
+  "name": "Scamalytics (IP)",
+  "kind": "pivot",
+  "category": "fraud",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://scamalytics.com/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-threatbook",
+  "name": "ThreatBook (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://threatbook.io/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-tor-metrics",
+  "name": "Tor Metrics relay search (IP)",
+  "kind": "pivot",
+  "category": "anonymizer",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://metrics.torproject.org/rs.html#search/{ioc}"
+ },
+ {
+  "id": "pivot-ip-maltiverse",
+  "name": "Maltiverse (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://maltiverse.com/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-threatminer",
+  "name": "ThreatMiner (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.threatminer.org/host.php?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-intelx",
+  "name": "Intelligence X (IP)",
+  "kind": "pivot",
+  "category": "leaks",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://intelx.io/?s={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-dnslytics",
+  "name": "DNSlytics (IP)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://dnslytics.com/ip/{ioc}"
+ },
+ {
+  "id": "pivot-ip-pulsedive",
+  "name": "Pulsedive (IP)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://pulsedive.com/search/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-hunterhow",
+  "name": "Hunter.how (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://hunter.how/list?searchValue={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-binaryedge",
+  "name": "BinaryEdge (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://app.binaryedge.io/services/query?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-fullhunt",
+  "name": "FullHunt (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://fullhunt.io/search?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-shodan-maps",
+  "name": "Shodan Maps (IP)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://maps.shodan.io/#{ioc}"
+ },
+ {
+  "id": "pivot-ip-abuse-ch-yaraify",
+  "name": "YARAify (IP)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://yaraify.abuse.ch/browse/?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-ip-ipvoid",
+  "name": "IPVoid (IP)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "ip"
+  ],
+  "url": "https://www.ipvoid.com/ip-blacklist-check/"
+ },
+ {
+  "id": "pivot-domain-virustotal",
+  "name": "VirusTotal (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.virustotal.com/gui/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-otx",
+  "name": "AlienVault OTX (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://otx.alienvault.com/indicator/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-urlscan",
+  "name": "urlscan.io (domain)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://urlscan.io/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-urlhaus",
+  "name": "URLhaus host (domain)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://urlhaus.abuse.ch/host/{ioc}/"
+ },
+ {
+  "id": "pivot-domain-crtsh",
+  "name": "crt.sh (domain)",
+  "kind": "pivot",
+  "category": "certificates",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://crt.sh/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-securitytrails",
+  "name": "SecurityTrails (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://securitytrails.com/domain/{ioc}/dns"
+ },
+ {
+  "id": "pivot-domain-domaintools-whois",
+  "name": "DomainTools WHOIS (domain)",
+  "kind": "pivot",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://whois.domaintools.com/{ioc}"
+ },
+ {
+  "id": "pivot-domain-whois-is",
+  "name": "who.is (domain)",
+  "kind": "pivot",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://who.is/whois/{ioc}"
+ },
+ {
+  "id": "pivot-domain-viewdns-whois",
+  "name": "ViewDNS WHOIS (domain)",
+  "kind": "pivot",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://viewdns.info/whois/?domain={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-robtex",
+  "name": "Robtex DNS (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.robtex.com/dns-lookup/{ioc}"
+ },
+ {
+  "id": "pivot-domain-mxtoolbox-dns",
+  "name": "MXToolbox DNS (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://mxtoolbox.com/SuperTool.aspx?action=a%3a{ioc_enc}&run=toolpage"
+ },
+ {
+  "id": "pivot-domain-mxtoolbox-blacklist",
+  "name": "MXToolbox blacklist (domain)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://mxtoolbox.com/SuperTool.aspx?action=blacklist%3a{ioc_enc}&run=toolpage"
+ },
+ {
+  "id": "pivot-domain-talos",
+  "name": "Cisco Talos Reputation (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://talosintelligence.com/reputation_center/lookup?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-fortiguard",
+  "name": "FortiGuard Web Filter (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.fortiguard.com/webfilter?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-sucuri",
+  "name": "Sucuri SiteCheck (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://sitecheck.sucuri.net/results/{ioc}"
+ },
+ {
+  "id": "pivot-domain-google-safebrowsing",
+  "name": "Google Safe Browsing report (domain)",
+  "kind": "pivot",
+  "category": "phishing",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://transparencyreport.google.com/safe-browsing/search?url={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-wayback",
+  "name": "Wayback Machine (domain)",
+  "kind": "pivot",
+  "category": "archive",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://web.archive.org/web/*/{ioc}"
+ },
+ {
+  "id": "pivot-domain-builtwith",
+  "name": "BuiltWith (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://builtwith.com/{ioc}"
+ },
+ {
+  "id": "pivot-domain-netcraft",
+  "name": "Netcraft Site Report (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://sitereport.netcraft.com/?url={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-censys",
+  "name": "Censys (domain)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://search.censys.io/search?resource=hosts&q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-shodan",
+  "name": "Shodan hostname (domain)",
+  "kind": "pivot",
+  "category": "exposure",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.shodan.io/search?query=hostname%3A{ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-hybrid-analysis",
+  "name": "Hybrid Analysis (domain)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.hybrid-analysis.com/search?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-threatminer",
+  "name": "ThreatMiner (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.threatminer.org/domain.php?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-dnslytics",
+  "name": "DNSlytics (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://dnslytics.com/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-ssllabs",
+  "name": "Qualys SSL Labs (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.ssllabs.com/ssltest/analyze.html?d={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-securityheaders",
+  "name": "SecurityHeaders (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://securityheaders.com/?q={ioc_enc}&followRedirects=on"
+ },
+ {
+  "id": "pivot-domain-mozilla-observatory",
+  "name": "Mozilla Observatory (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://observatory.mozilla.org/analyze/{ioc}"
+ },
+ {
+  "id": "pivot-domain-icann-lookup",
+  "name": "ICANN Lookup (domain)",
+  "kind": "pivot",
+  "category": "whois",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://lookup.icann.org/en/lookup?name={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-threatbook",
+  "name": "ThreatBook (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://threatbook.io/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-kaspersky",
+  "name": "Kaspersky OpenTIP (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://opentip.kaspersky.com/{ioc}/"
+ },
+ {
+  "id": "pivot-domain-xforce",
+  "name": "IBM X-Force Exchange (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://exchange.xforce.ibmcloud.com/url/{ioc}"
+ },
+ {
+  "id": "pivot-domain-urlvoid",
+  "name": "URLVoid (domain)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.urlvoid.com/scan/{ioc}/"
+ },
+ {
+  "id": "pivot-domain-maltiverse",
+  "name": "Maltiverse (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://maltiverse.com/hostname/{ioc}"
+ },
+ {
+  "id": "pivot-domain-intelx",
+  "name": "Intelligence X (domain)",
+  "kind": "pivot",
+  "category": "leaks",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://intelx.io/?s={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-cloudflare-radar",
+  "name": "Cloudflare Radar (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://radar.cloudflare.com/domains/domain/{ioc}"
+ },
+ {
+  "id": "pivot-domain-majestic",
+  "name": "Majestic (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://majestic.com/reports/site-explorer?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-similarweb",
+  "name": "Similarweb (domain)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://www.similarweb.com/website/{ioc}/"
+ },
+ {
+  "id": "pivot-domain-spamhaus",
+  "name": "Spamhaus domain check (domain)",
+  "kind": "pivot",
+  "category": "blocklist",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://check.spamhaus.org/results/?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-pulsedive",
+  "name": "Pulsedive (domain)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://pulsedive.com/search/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-threatfox",
+  "name": "ThreatFox (domain)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://threatfox.abuse.ch/browse.php?search=ioc%3A{ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-dnsdumpster",
+  "name": "DNSdumpster (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://dnsdumpster.com/"
+ },
+ {
+  "id": "pivot-domain-subdomainfinder",
+  "name": "C99 Subdomain Finder (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://subdomainfinder.c99.nl/scans/search?domain={ioc_enc}"
+ },
+ {
+  "id": "pivot-domain-validin",
+  "name": "Validin (domain)",
+  "kind": "pivot",
+  "category": "dns",
+  "iocs": [
+   "domain"
+  ],
+  "url": "https://app.validin.com/detail?find={ioc_enc}&type=dom"
+ },
+ {
+  "id": "pivot-url-virustotal",
+  "name": "VirusTotal (URL)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://www.virustotal.com/gui/search/{ioc_enc}"
+ },
+ {
+  "id": "pivot-url-urlscan",
+  "name": "urlscan.io search (URL)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://urlscan.io/search/#{ioc_enc}"
+ },
+ {
+  "id": "pivot-url-urlhaus",
+  "name": "URLhaus search (URL)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://urlhaus.abuse.ch/browse.php?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-url-otx",
+  "name": "AlienVault OTX (URL)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://otx.alienvault.com/indicator/url/{ioc_enc}"
+ },
+ {
+  "id": "pivot-url-hybrid-analysis",
+  "name": "Hybrid Analysis (URL)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://www.hybrid-analysis.com/search?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-url-urlquery",
+  "name": "urlquery (URL)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://urlquery.net/search?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-url-scamadviser",
+  "name": "ScamAdviser (URL)",
+  "kind": "pivot",
+  "category": "fraud",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://www.scamadviser.com/check-website/{ioc_enc}"
+ },
+ {
+  "id": "pivot-url-google-safebrowsing",
+  "name": "Google Safe Browsing report (URL)",
+  "kind": "pivot",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://transparencyreport.google.com/safe-browsing/search?url={ioc_enc}"
+ },
+ {
+  "id": "pivot-url-sucuri",
+  "name": "Sucuri SiteCheck (URL)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://sitecheck.sucuri.net/results/{ioc_enc}"
+ },
+ {
+  "id": "pivot-url-netcraft",
+  "name": "Netcraft Site Report (URL)",
+  "kind": "pivot",
+  "category": "web",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://sitereport.netcraft.com/?url={ioc_enc}"
+ },
+ {
+  "id": "pivot-url-wayback",
+  "name": "Wayback Machine (URL)",
+  "kind": "pivot",
+  "category": "archive",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://web.archive.org/web/*/{ioc}"
+ },
+ {
+  "id": "pivot-url-phishtank",
+  "name": "PhishTank search (URL)",
+  "kind": "pivot",
+  "category": "phishing",
+  "iocs": [
+   "url"
+  ],
+  "url": "https://phishtank.org/phish_search.php?valid=y&active=All&Search=Search&url={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-virustotal",
+  "name": "VirusTotal (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.virustotal.com/gui/file/{ioc}"
+ },
+ {
+  "id": "pivot-hash-malwarebazaar",
+  "name": "MalwareBazaar (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://bazaar.abuse.ch/sample/{ioc}/"
+ },
+ {
+  "id": "pivot-hash-hybrid-analysis",
+  "name": "Hybrid Analysis (hash)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.hybrid-analysis.com/sample/{ioc}"
+ },
+ {
+  "id": "pivot-hash-otx",
+  "name": "AlienVault OTX (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://otx.alienvault.com/indicator/file/{ioc}"
+ },
+ {
+  "id": "pivot-hash-malshare",
+  "name": "MalShare (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://malshare.com/sample.php?action=detail&hash={ioc}"
+ },
+ {
+  "id": "pivot-hash-triage",
+  "name": "Hatching Triage (hash)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://tria.ge/s?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-joesandbox",
+  "name": "Joe Sandbox (hash)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://www.joesandbox.com/analysis/search?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-anyrun",
+  "name": "ANY.RUN (hash)",
+  "kind": "pivot",
+  "category": "sandbox",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://any.run/report/{ioc}"
+ },
+ {
+  "id": "pivot-hash-intezer",
+  "name": "Intezer Analyze (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://analyze.intezer.com/files/{ioc}"
+ },
+ {
+  "id": "pivot-hash-kaspersky",
+  "name": "Kaspersky OpenTIP (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://opentip.kaspersky.com/{ioc}/"
+ },
+ {
+  "id": "pivot-hash-xforce",
+  "name": "IBM X-Force Exchange (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://exchange.xforce.ibmcloud.com/malware/{ioc}"
+ },
+ {
+  "id": "pivot-hash-virusshare",
+  "name": "VirusShare (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://virusshare.com/hash/{ioc}"
+ },
+ {
+  "id": "pivot-hash-yaraify",
+  "name": "YARAify (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://yaraify.abuse.ch/browse/?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-threatfox",
+  "name": "ThreatFox (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://threatfox.abuse.ch/browse.php?search=ioc%3A{ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-urlhaus-payload",
+  "name": "URLhaus payload search (hash)",
+  "kind": "pivot",
+  "category": "malware",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://urlhaus.abuse.ch/browse.php?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-polyswarm",
+  "name": "PolySwarm (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://polyswarm.network/scan/results/file/{ioc}"
+ },
+ {
+  "id": "pivot-hash-maltiverse",
+  "name": "Maltiverse sample (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://maltiverse.com/sample/{ioc}"
+ },
+ {
+  "id": "pivot-hash-threatbook",
+  "name": "ThreatBook file (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://threatbook.io/file/{ioc}"
+ },
+ {
+  "id": "pivot-hash-pulsedive",
+  "name": "Pulsedive (hash)",
+  "kind": "pivot",
+  "category": "threat-intel",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://pulsedive.com/search/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-intelx",
+  "name": "Intelligence X (hash)",
+  "kind": "pivot",
+  "category": "leaks",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://intelx.io/?s={ioc_enc}"
+ },
+ {
+  "id": "pivot-hash-circl-hashlookup",
+  "name": "CIRCL hashlookup (hash)",
+  "kind": "pivot",
+  "category": "known-good",
+  "iocs": [
+   "hash"
+  ],
+  "url": "https://hashlookup.circl.lu/"
+ },
+ {
+  "id": "pivot-email-emailrep",
+  "name": "EmailRep.io (email)",
+  "kind": "pivot",
+  "category": "email",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://emailrep.io/{ioc}"
+ },
+ {
+  "id": "pivot-email-hibp",
+  "name": "Have I Been Pwned (email)",
+  "kind": "pivot",
+  "category": "breach",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://haveibeenpwned.com/account/{ioc_enc}"
+ },
+ {
+  "id": "pivot-email-intelx",
+  "name": "Intelligence X (email)",
+  "kind": "pivot",
+  "category": "leaks",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://intelx.io/?s={ioc_enc}"
+ },
+ {
+  "id": "pivot-email-epieos",
+  "name": "Epieos (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://epieos.com/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-email-google-dork",
+  "name": "Google exact-match search (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://www.google.com/search?q=%22{ioc_enc}%22"
+ },
+ {
+  "id": "pivot-email-bing-dork",
+  "name": "Bing exact-match search (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://www.bing.com/search?q=%22{ioc_enc}%22"
+ },
+ {
+  "id": "pivot-email-duckduckgo",
+  "name": "DuckDuckGo exact-match search (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://duckduckgo.com/?q=%22{ioc_enc}%22"
+ },
+ {
+  "id": "pivot-email-github-code",
+  "name": "GitHub code search (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://github.com/search?q=%22{ioc_enc}%22&type=code"
+ },
+ {
+  "id": "pivot-email-skymem",
+  "name": "Skymem (email)",
+  "kind": "pivot",
+  "category": "osint",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://www.skymem.info/srch?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-email-psbdmp",
+  "name": "Psbdmp paste search (email)",
+  "kind": "pivot",
+  "category": "leaks",
+  "iocs": [
+   "email"
+  ],
+  "url": "https://psbdmp.ws/api/search/{ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-nvd",
+  "name": "NIST NVD (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://nvd.nist.gov/vuln/detail/{ioc}"
+ },
+ {
+  "id": "pivot-cve-cve-org",
+  "name": "CVE.org record (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.cve.org/CVERecord?id={ioc}"
+ },
+ {
+  "id": "pivot-cve-exploitdb",
+  "name": "Exploit-DB (CVE)",
+  "kind": "pivot",
+  "category": "exploit",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.exploit-db.com/search?cve={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-vulners",
+  "name": "Vulners (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://vulners.com/cve/{ioc}"
+ },
+ {
+  "id": "pivot-cve-github-advisories",
+  "name": "GitHub Advisories (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://github.com/advisories?query={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-packetstorm",
+  "name": "Packet Storm (CVE)",
+  "kind": "pivot",
+  "category": "exploit",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://packetstormsecurity.com/search/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-opencve",
+  "name": "OpenCVE (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://app.opencve.io/cve/{ioc}"
+ },
+ {
+  "id": "pivot-cve-cvedetails",
+  "name": "CVEdetails (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.cvedetails.com/cve/{ioc}/"
+ },
+ {
+  "id": "pivot-cve-rapid7",
+  "name": "Rapid7 Vulnerability DB (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.rapid7.com/db/?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-tenable",
+  "name": "Tenable (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.tenable.com/cve/{ioc}"
+ },
+ {
+  "id": "pivot-cve-redhat",
+  "name": "Red Hat CVE (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://access.redhat.com/security/cve/{ioc}"
+ },
+ {
+  "id": "pivot-cve-ubuntu",
+  "name": "Ubuntu CVE (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://ubuntu.com/security/{ioc}"
+ },
+ {
+  "id": "pivot-cve-debian",
+  "name": "Debian Security Tracker (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://security-tracker.debian.org/tracker/{ioc}"
+ },
+ {
+  "id": "pivot-cve-suse",
+  "name": "SUSE CVE (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.suse.com/security/cve/{ioc}.html"
+ },
+ {
+  "id": "pivot-cve-msrc",
+  "name": "Microsoft MSRC (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://msrc.microsoft.com/update-guide/vulnerability/{ioc}"
+ },
+ {
+  "id": "pivot-cve-cvefeed",
+  "name": "CVEfeed (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://cvefeed.io/vuln/detail/{ioc}"
+ },
+ {
+  "id": "pivot-cve-attackerkb",
+  "name": "AttackerKB (CVE)",
+  "kind": "pivot",
+  "category": "exploit",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://attackerkb.com/search?q={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-vuldb",
+  "name": "VulDB (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://vuldb.com/?search={ioc_enc}"
+ },
+ {
+  "id": "pivot-cve-inthewild",
+  "name": "InTheWild.io (CVE)",
+  "kind": "pivot",
+  "category": "exploit",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://inthewild.io/vuln/{ioc}"
+ },
+ {
+  "id": "pivot-cve-epss",
+  "name": "EPSS (FIRST) (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.first.org/epss/data_stats"
+ },
+ {
+  "id": "pivot-cve-poc-github",
+  "name": "GitHub PoC search (CVE)",
+  "kind": "pivot",
+  "category": "exploit",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://github.com/search?q={ioc_enc}&type=repositories"
+ },
+ {
+  "id": "pivot-cve-cisa-kev",
+  "name": "CISA KEV catalog (CVE)",
+  "kind": "pivot",
+  "category": "vulnerability",
+  "iocs": [
+   "cve"
+  ],
+  "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext={ioc_enc}"
+ }
+]
