@@ -107,3 +107,55 @@ func TestClickHouseStoreMatchesMemorySemantics(t *testing.T) {
 		t.Errorf("append/search id: %d vs %d", got[0].ID, e.ID)
 	}
 }
+
+func TestAnalyticsMatchMemory(t *testing.T) {
+	ctx := context.Background()
+	ch, err := store.OpenClickHouse(ctx, chClient(t), 30, func(err error) { t.Log("flush error:", err) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ch.Close()
+	mem := store.NewMemory()
+	for _, st := range []store.Store{ch, mem} {
+		if _, err := st.AppendBatch(corpus()); err != nil {
+			t.Fatal(err)
+		}
+		st.Sync()
+	}
+	filters := []store.Filter{{}, {Query: mustQ(t, "src_ip=1.2.3.4")}, {Query: mustQ(t, "host!=web-1")}}
+	specs := []store.AggSpec{
+		{}, {By: []string{"host"}}, {By: []string{"host", "level"}}, {By: []string{"src_ip"}},
+		{BinSec: 2}, {BinSec: 60, By: []string{"source"}},
+		{Fn: "dcount", Field: "src_ip"}, {Fn: "dcount", Field: "host", By: []string{"source"}},
+		{Fn: "sum", Field: "status", By: []string{"host"}}, {Fn: "max", Field: "status"},
+		{By: []string{"host"}, Limit: 1},
+	}
+	for fi, f := range filters {
+		for si, sp := range specs {
+			a, err := ch.Aggregate(ctx, f, sp)
+			if err != nil {
+				t.Fatalf("filter %d spec %d: %v", fi, si, err)
+			}
+			b, _ := mem.Aggregate(ctx, f, sp)
+			if fmt.Sprint(a) != fmt.Sprint(b) {
+				t.Errorf("filter %d spec %d (%+v)\n ch : %v\n mem: %v", fi, si, sp, a, b)
+			}
+		}
+		x, err := ch.FieldNames(ctx, f, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		y, _ := mem.FieldNames(ctx, f, 50)
+		if fmt.Sprint(x) != fmt.Sprint(y) {
+			t.Errorf("filter %d field names\n ch : %v\n mem: %v", fi, x, y)
+		}
+	}
+}
+
+func mustQ(t *testing.T, s string) store.Query {
+	q, err := query.Parse(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return q
+}

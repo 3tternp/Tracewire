@@ -123,3 +123,51 @@ func TestRuleCRUDAndDisable(t *testing.T) {
 		t.Fatal("delete")
 	}
 }
+
+func TestCorrelationSequence(t *testing.T) {
+	e := New()
+	err := e.SetRules([]*Rule{{ID: "bf-then-ok", Name: "Brute force then success", Severity: "critical", GroupBy: "src_ip", WindowSec: 120,
+		Steps: []Step{{Name: "failures", Query: `msg~"failed login"`, Min: 3}, {Name: "success", Query: `msg~"accepted"`}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	ev := func(sec int, msg, ip string) *store.Event {
+		return &store.Event{ID: uint64(sec + 1), Time: base.Add(time.Duration(sec) * time.Second), Msg: msg, Fields: map[string]string{"src_ip": ip}}
+	}
+	feed := func(evs ...*store.Event) (n int) {
+		for _, x := range evs {
+			n += len(e.Evaluate(x))
+		}
+		return
+	}
+	// success without failures does nothing; two failures are not enough
+	if feed(ev(0, "Accepted password", "1.1.1.1"), ev(1, "failed login", "1.1.1.1"), ev(2, "failed login", "1.1.1.1"), ev(3, "Accepted", "1.1.1.1")) != 0 {
+		t.Fatal("fired too early")
+	}
+	// third failure completes step 1; success from ANOTHER ip must not complete it
+	if feed(ev(4, "failed login", "1.1.1.1"), ev(5, "Accepted", "2.2.2.2")) != 0 {
+		t.Fatal("correlated across different sources")
+	}
+	if n := feed(ev(6, "Accepted", "1.1.1.1")); n != 1 {
+		t.Fatalf("expected 1 alert, got %d", n)
+	}
+	a := e.Alerts()[0]
+	if a.Group != "1.1.1.1" || a.Count != 4 || a.Severity != "critical" {
+		t.Fatalf("alert: %+v", a)
+	}
+	// the chain must restart, not re-fire on the next success
+	if feed(ev(7, "Accepted", "1.1.1.1")) != 0 {
+		t.Fatal("re-fired without new failures")
+	}
+	// stale chain: failures, then success after the window
+	if feed(ev(300, "failed login", "3.3.3.3"), ev(301, "failed login", "3.3.3.3"), ev(302, "failed login", "3.3.3.3"), ev(500, "Accepted", "3.3.3.3")) != 0 {
+		t.Fatal("fired after the window expired")
+	}
+	if err := e.SetRules([]*Rule{{ID: "x", Steps: []Step{{Query: "a=b"}}}}); err == nil {
+		t.Fatal("single-step correlation accepted")
+	}
+	if err := e.SetRules([]*Rule{{ID: "x", Steps: []Step{{Query: "a=b"}, {Query: "c=d AND"}}}}); err == nil {
+		t.Fatal("invalid step query accepted")
+	}
+}

@@ -157,3 +157,36 @@ func TestAuditAndJournal(t *testing.T) {
 type fakeEv struct{}
 
 func (fakeEv) ev() store.Event { return store.Event{ID: 1, Time: time.Now(), Host: "a"} }
+
+func TestDocsAndCorrelationRulePersist(t *testing.T) {
+	p := open(t)
+	if err := p.PutDoc(Doc{Kind: "dashboard", ID: "d1", Owner: "ana", Name: "Overview", Body: json.RawMessage(`{"widgets":[1,2]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.PutDoc(Doc{Kind: "dashboard", ID: "d1", Owner: "ana", Name: "Overview v2", Body: json.RawMessage(`{"widgets":[]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	p.PutDoc(Doc{Kind: "team", ID: "t1", Name: "SOC", Body: json.RawMessage(`{}`)})
+	ds, err := p.ListDocs("dashboard")
+	if err != nil || len(ds) != 1 || ds[0].Name != "Overview v2" || string(ds[0].Body) != `{"widgets":[]}` {
+		t.Fatalf("docs: %+v %v", ds, err)
+	}
+	if ts, _ := p.ListDocs("team"); len(ts) != 1 {
+		t.Fatalf("kinds leaked: %+v", ts)
+	}
+	if err := p.DeleteDoc("dashboard", "d1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := p.GetDoc("dashboard", "d1"); ok {
+		t.Fatal("deleted doc still visible")
+	}
+	// correlation rule steps survive the round trip
+	r := &rules.Rule{ID: "seq", Name: "bf then ok", GroupBy: "src_ip", WindowSec: 120, Steps: []rules.Step{{Name: "f", Query: "msg~failed", Min: 3}, {Query: "msg~accepted"}}}
+	if err := p.SaveRule(r, "test"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.ListRules()
+	if err != nil || len(got) != 1 || len(got[0].Steps) != 2 || got[0].Steps[0].Min != 3 || got[0].Steps[1].Query != "msg~accepted" {
+		t.Fatalf("rules: %+v %v", got, err)
+	}
+}

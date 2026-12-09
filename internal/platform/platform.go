@@ -36,6 +36,7 @@ var ddl = []string{
   threshold UInt32, window_sec UInt32, group_by String, tags Array(String),
   disabled UInt8, deleted UInt8, updated_by String, version UInt64
 ) ENGINE = ReplacingMergeTree(version) ORDER BY id`,
+	`ALTER TABLE rules ADD COLUMN IF NOT EXISTS steps String DEFAULT ''`,
 	`CREATE TABLE IF NOT EXISTS users (
   sub String, username String, email String, name String, roles Array(String),
   first_seen DateTime64(3,'UTC'), last_seen DateTime64(3,'UTC'), version UInt64
@@ -44,6 +45,10 @@ var ddl = []string{
   id String, name String, hash String, role LowCardinality(String), prefix String,
   created_by String, created_at DateTime64(3,'UTC'), revoked UInt8, version UInt64
 ) ENGINE = ReplacingMergeTree(version) ORDER BY id`,
+	`CREATE TABLE IF NOT EXISTS entities (
+  kind LowCardinality(String), id String, owner String, name String, body String,
+  deleted UInt8, updated_at DateTime64(3,'UTC'), version UInt64
+) ENGINE = ReplacingMergeTree(version) ORDER BY (kind, id)`,
 	`CREATE TABLE IF NOT EXISTS audit_log (
   time DateTime64(3,'UTC'), actor String, action LowCardinality(String), target String,
   detail String, ip String
@@ -187,6 +192,15 @@ type ruleRow struct {
 	Deleted   uint8    `json:"deleted"`
 	UpdatedBy string   `json:"updated_by"`
 	Version   uint64   `json:"version"`
+	Steps     string   `json:"steps"` // JSON array, empty for plain rules
+}
+
+func stepsJSON(r *rules.Rule) string {
+	if len(r.Steps) == 0 {
+		return ""
+	}
+	b, _ := json.Marshal(r.Steps)
+	return string(b)
 }
 
 func b2u(b bool) uint8 {
@@ -198,7 +212,7 @@ func b2u(b bool) uint8 {
 
 // SaveRule inserts a new version of the rule (synchronously, so it is visible to the next read).
 func (p *Platform) SaveRule(r *rules.Rule, actor string) error {
-	return p.c.Insert(context.Background(), "rules", []any{ruleRow{r.ID, r.Name, r.Severity, r.Query, uint32(r.Threshold), uint32(r.WindowSec), r.GroupBy, nz(r.Tags), b2u(r.Disabled), 0, actor, p.ver()}})
+	return p.c.Insert(context.Background(), "rules", []any{ruleRow{r.ID, r.Name, r.Severity, r.Query, uint32(r.Threshold), uint32(r.WindowSec), r.GroupBy, nz(r.Tags), b2u(r.Disabled), 0, actor, p.ver(), stepsJSON(r)}})
 }
 
 func (p *Platform) DeleteRule(id, actor string) error {
@@ -207,12 +221,18 @@ func (p *Platform) DeleteRule(id, actor string) error {
 
 func (p *Platform) ListRules() ([]*rules.Rule, error) {
 	var out []*rules.Rule
-	err := p.c.Query(context.Background(), "SELECT id,name,severity,query,threshold,window_sec,group_by,tags,disabled,deleted,updated_by,version FROM rules FINAL WHERE deleted = 0 ORDER BY id", nil, func(raw json.RawMessage) error {
+	err := p.c.Query(context.Background(), "SELECT id,name,severity,query,threshold,window_sec,group_by,tags,disabled,deleted,updated_by,version,steps FROM rules FINAL WHERE deleted = 0 ORDER BY id", nil, func(raw json.RawMessage) error {
 		var r ruleRow
 		if err := json.Unmarshal(raw, &r); err != nil {
 			return err
 		}
-		out = append(out, &rules.Rule{ID: r.ID, Name: r.Name, Severity: r.Severity, Query: r.Query, Threshold: int(r.Threshold), WindowSec: int(r.WindowSec), GroupBy: r.GroupBy, Tags: r.Tags, Disabled: r.Disabled == 1})
+		rule := &rules.Rule{ID: r.ID, Name: r.Name, Severity: r.Severity, Query: r.Query, Threshold: int(r.Threshold), WindowSec: int(r.WindowSec), GroupBy: r.GroupBy, Tags: r.Tags, Disabled: r.Disabled == 1}
+		if r.Steps != "" {
+			if err := json.Unmarshal([]byte(r.Steps), &rule.Steps); err != nil {
+				return fmt.Errorf("rule %s: bad steps: %w", r.ID, err)
+			}
+		}
+		out = append(out, rule)
 		return nil
 	})
 	return out, err
@@ -499,3 +519,73 @@ func (p *Platform) ListJournal(limit int) ([]watcher.JournalEntry, error) {
 }
 
 var _ = strings.TrimSpace
+
+// ---- generic documents: saved queries, dashboards, teams, team membership ----
+
+// Doc is a small mutable entity. Body is opaque JSON owned by the API layer.
+type Doc struct {
+	Kind      string          `json:"kind"`
+	ID        string          `json:"id"`
+	Owner     string          `json:"owner"`
+	Name      string          `json:"name"`
+	Body      json.RawMessage `json:"body"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
+type docRow struct {
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	Owner     string `json:"owner"`
+	Name      string `json:"name"`
+	Body      string `json:"body"`
+	Deleted   uint8  `json:"deleted"`
+	UpdatedAt string `json:"updated_at"`
+	Version   uint64 `json:"version"`
+}
+
+// PutDoc stores a new version of the document (synchronously).
+func (p *Platform) PutDoc(d Doc) error {
+	if d.Kind == "" || d.ID == "" {
+		return fmt.Errorf("document needs kind and id")
+	}
+	body := string(d.Body)
+	if body == "" {
+		body = "{}"
+	}
+	return p.c.Insert(context.Background(), "entities", []any{docRow{d.Kind, d.ID, d.Owner, d.Name, body, 0, ts(time.Now()), p.ver()}})
+}
+
+func (p *Platform) DeleteDoc(kind, id string) error {
+	return p.c.Insert(context.Background(), "entities", []any{docRow{Kind: kind, ID: id, Body: "{}", Deleted: 1, UpdatedAt: ts(time.Now()), Version: p.ver()}})
+}
+
+// ListDocs returns the live documents of a kind, oldest first.
+func (p *Platform) ListDocs(kind string) ([]Doc, error) {
+	out := []Doc{}
+	err := p.c.Query(context.Background(), "SELECT kind,id,owner,name,body,deleted,updated_at,version FROM entities FINAL WHERE kind = {k:String} AND deleted = 0 ORDER BY name, id",
+		map[string]string{"k": kind}, func(raw json.RawMessage) error {
+			var r docRow
+			if err := json.Unmarshal(raw, &r); err != nil {
+				return err
+			}
+			out = append(out, Doc{r.Kind, r.ID, r.Owner, r.Name, json.RawMessage(r.Body), parseTS(r.UpdatedAt)})
+			return nil
+		})
+	return out, err
+}
+
+// GetDoc returns one live document, or ok=false.
+func (p *Platform) GetDoc(kind, id string) (Doc, bool, error) {
+	var d Doc
+	found := false
+	err := p.c.Query(context.Background(), "SELECT kind,id,owner,name,body,deleted,updated_at,version FROM entities FINAL WHERE kind = {k:String} AND id = {i:String} AND deleted = 0",
+		map[string]string{"k": kind, "i": id}, func(raw json.RawMessage) error {
+			var r docRow
+			if err := json.Unmarshal(raw, &r); err != nil {
+				return err
+			}
+			d, found = Doc{r.Kind, r.ID, r.Owner, r.Name, json.RawMessage(r.Body), parseTS(r.UpdatedAt)}, true
+			return nil
+		})
+	return d, found, err
+}

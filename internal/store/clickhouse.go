@@ -104,8 +104,8 @@ func (s *ClickHouse) AppendBatch(batch []Event) ([]*Event, error) {
 	return out, nil
 }
 
-func (s *ClickHouse) Search(ctx context.Context, f Filter) ([]*Event, error) {
-	b := NewSQLBuilder()
+// whereOf renders a Filter as a list of ANDed conditions.
+func whereOf(f Filter, b *SQLBuilder) []string {
 	where := []string{"1"}
 	if f.Query != nil {
 		where = append(where, "("+f.Query.SQL(b)+")")
@@ -113,6 +113,12 @@ func (s *ClickHouse) Search(ctx context.Context, f Filter) ([]*Event, error) {
 	if !f.Since.IsZero() {
 		where = append(where, "time >= parseDateTime64BestEffort("+b.Param(f.Since.UTC().Format(chTime))+", 3, 'UTC')")
 	}
+	return where
+}
+
+func (s *ClickHouse) Search(ctx context.Context, f Filter) ([]*Event, error) {
+	b := NewSQLBuilder()
+	where := whereOf(f, b)
 	limit := f.Limit
 	if limit <= 0 || limit > 10000 {
 		limit = 100

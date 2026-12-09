@@ -37,6 +37,7 @@ type Server struct {
 	OIDC         *auth.OIDC
 	BootstrapKey string
 	Platform     *platform.Platform // alerts/rules/users/keys/audit (ClickHouse); nil = not persisted
+	Docs         DocStore           // saved queries, dashboards, teams; defaults to Platform
 	UIClientID   string             // public Keycloak client the browser UI logs in with
 	OpenDev      bool               // explicit dev mode: no credentials required (only honoured when neither OIDC nor a bootstrap key is set)
 
@@ -339,7 +340,23 @@ func (s *Server) Handler() http.Handler {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, 200, u)
+		team := map[string]string{}
+		if ms, err := s.Platform.ListDocs("membership"); err == nil {
+			for _, m := range ms {
+				var b struct {
+					TeamID string `json:"team_id"`
+				}
+				if json.Unmarshal(m.Body, &b) == nil {
+					team[m.ID] = b.TeamID
+				}
+			}
+		}
+		out := make([]map[string]any, 0, len(u))
+		for _, x := range u {
+			out = append(out, map[string]any{"sub": x.Sub, "username": x.Username, "email": x.Email, "name": x.Name, "roles": x.Roles,
+				"first_seen": x.FirstSeen, "last_seen": x.LastSeen, "team_id": team[x.Sub]})
+		}
+		writeJSON(w, 200, out)
 	})))
 	mux.HandleFunc("GET /api/keys", s.need(permAdmin, needPlatform(func(w http.ResponseWriter, r *http.Request) {
 		k, err := s.Platform.ListKeys()
@@ -395,6 +412,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeJSON(w, 200, j)
 	})))
+	s.registerFeatures(mux)
 	mux.HandleFunc("POST /api/import", s.need(permIngest, s.handleImport))
 	mux.HandleFunc("GET /api/import/formats", s.need(permRead, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, importer.Formats)

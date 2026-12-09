@@ -28,7 +28,27 @@ type Rule struct {
 	Tags      []string `json:"tags,omitempty"`
 	Disabled  bool     `json:"disabled,omitempty"`
 
-	q *query.Query
+	// Steps turns the rule into a correlation (sequence) rule: the steps must be satisfied in
+	// order by events sharing the same GroupBy value within WindowSec (default 300).
+	// Query, Threshold are ignored for sequence rules.
+	Steps []Step `json:"steps,omitempty"`
+
+	q  *query.Query
+	qs []*query.Query
+}
+
+// Step is one stage of a correlation rule: Min (default 1) events matching Query.
+type Step struct {
+	Name  string `json:"name,omitempty"`
+	Query string `json:"query"`
+	Min   int    `json:"min,omitempty"`
+}
+
+// seqState tracks how far one (rule, group) pair has progressed through its steps.
+type seqState struct {
+	stage, have int
+	start       time.Time
+	ids         []uint64
 }
 
 type Alert struct {
@@ -48,6 +68,7 @@ type Engine struct {
 	mu      sync.Mutex
 	rules   []*Rule
 	windows map[string][]hit // key: ruleID|group
+	seqs    map[string]*seqState
 	cool    map[string]time.Time
 	alerts  []*Alert
 	seq     int
@@ -63,7 +84,7 @@ type hit struct {
 }
 
 func New() *Engine {
-	return &Engine{windows: map[string][]hit{}, cool: map[string]time.Time{}}
+	return &Engine{windows: map[string][]hit{}, seqs: map[string]*seqState{}, cool: map[string]time.Time{}}
 }
 
 // LoadDir loads every *.json rule file in dir; a file may hold one rule or an array.
@@ -90,17 +111,36 @@ func (e *Engine) LoadDir(dir string) error {
 
 func (e *Engine) SetRules(rs []*Rule) error {
 	for _, r := range rs {
-		q, err := query.Parse(r.Query)
-		if err != nil {
-			return fmt.Errorf("rule %s: %w", r.ID, err)
-		}
 		if r.ID == "" {
 			return fmt.Errorf("rule without id")
 		}
 		if r.Severity == "" {
 			r.Severity = "medium"
 		}
+		if len(r.Steps) > 0 {
+			if len(r.Steps) < 2 || len(r.Steps) > 6 {
+				return fmt.Errorf("rule %s: a correlation rule needs 2 to 6 steps", r.ID)
+			}
+			r.qs = r.qs[:0]
+			for i, st := range r.Steps {
+				q, err := query.Parse(st.Query)
+				if err != nil {
+					return fmt.Errorf("rule %s step %d: %w", r.ID, i+1, err)
+				}
+				if st.Min < 0 || st.Min > 1000 {
+					return fmt.Errorf("rule %s step %d: min must be between 1 and 1000", r.ID, i+1)
+				}
+				r.qs = append(r.qs, q)
+			}
+			r.q = nil
+			continue
+		}
+		q, err := query.Parse(r.Query)
+		if err != nil {
+			return fmt.Errorf("rule %s: %w", r.ID, err)
+		}
 		r.q = q
+		r.qs = nil
 	}
 	e.mu.Lock()
 	e.rules = rs
@@ -119,7 +159,16 @@ func (e *Engine) Evaluate(ev *store.Event) []*Alert {
 	e.mu.Lock()
 	var fired []*Alert
 	for _, r := range e.rules {
-		if r.Disabled || !r.q.Match(ev) {
+		if r.Disabled {
+			continue
+		}
+		if len(r.qs) > 0 {
+			if a := e.advanceSequence(r, ev); a != nil {
+				fired = append(fired, a)
+			}
+			continue
+		}
+		if !r.q.Match(ev) {
 			continue
 		}
 		group := ""
@@ -173,6 +222,69 @@ func (e *Engine) Evaluate(ev *store.Event) []*Alert {
 		}
 	}
 	return fired
+}
+
+// advanceSequence feeds ev to a correlation rule (e.mu held) and returns an alert when the
+// last step completes.
+func (e *Engine) advanceSequence(r *Rule, ev *store.Event) *Alert {
+	group := ""
+	if r.GroupBy != "" {
+		if group = ev.Get(r.GroupBy); group == "" {
+			return nil // cannot correlate events that lack the key
+		}
+	}
+	key := r.ID + "|" + group
+	win := time.Duration(r.WindowSec) * time.Second
+	if win <= 0 {
+		win = 5 * time.Minute
+	}
+	st := e.seqs[key]
+	if st == nil {
+		st = &seqState{}
+	}
+	if (st.stage > 0 || st.have > 0) && ev.Time.Sub(st.start) > win {
+		*st = seqState{} // the chain went stale
+	}
+	if !r.qs[st.stage].Match(ev) {
+		if st.stage == 0 && st.have == 0 {
+			delete(e.seqs, key)
+		} else {
+			e.seqs[key] = st
+		}
+		return nil
+	}
+	e.seqs[key] = st
+	if st.stage == 0 && st.have == 0 {
+		st.start = ev.Time
+	}
+	st.have++
+	st.ids = append(st.ids, ev.ID)
+	need := r.Steps[st.stage].Min
+	if need < 1 {
+		need = 1
+	}
+	if st.have < need {
+		return nil
+	}
+	st.stage++
+	st.have = 0
+	if st.stage < len(r.qs) {
+		return nil
+	}
+	ids := st.ids
+	delete(e.seqs, key)
+	if until, ok := e.cool[key]; ok && ev.Time.Before(until) {
+		return nil
+	}
+	e.cool[key] = ev.Time.Add(win)
+	e.seq++
+	a := &Alert{
+		ID: fmt.Sprintf("A-%05d", e.seq), RuleID: r.ID, Name: r.Name, Severity: r.Severity,
+		Time: ev.Time, Group: group, Count: len(ids), EventIDs: ids, Tags: r.Tags, Status: "open",
+	}
+	e.alerts = append(e.alerts, a)
+	e.save(a)
+	return a
 }
 
 func (e *Engine) Alerts() []*Alert {

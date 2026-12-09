@@ -83,6 +83,7 @@ type Store interface {
 	// Search returns matching events newest-first.
 	Search(ctx context.Context, f Filter) ([]*Event, error)
 	Count(ctx context.Context) (int64, error)
+	Analytics
 	// Sync returns once everything appended so far is durably stored.
 	Sync() error
 	Close() error
