@@ -70,6 +70,50 @@ fake issuer (including forged/`alg:none`/foreign-client tokens); an end-to-end i
 **Not run here** (no Docker in the dev sandbox): `docker-compose.yml`, the Keycloak realm import, and the browser login redirect
 against a real Keycloak. Expect to adjust the realm redirect URIs (`deploy/keycloak/tracewire-realm.json`) and `KEYCLOAK_PUBLIC_URL` for your host names.
 
+## Features
+
+| Area | What you get |
+|------|--------------|
+| **Event Explorer** | Hunt-language search, a time histogram, field facets (click a value to filter), per-event field view, one-click OCSF view, live mode |
+| **KQL** | Kusto-style queries (`where`, `project`, `order by`, `take`, `top`, `summarize`, `count`, `distinct`, `bin(time, 5m)`), saved/shared queries, built-in samples |
+| **Correlation** | Multi-step rules: "3+ failed logins, then a success, from the same `src_ip`, within 5 minutes" |
+| **Dashboards** | Widgets are KQL queries shown as stat, bar, pie, time series or table; templates; private or shared; auto-refresh |
+| **OCSF parser** | Raw syslog / CEF / Windows event JSON / journald / generic JSON, or a stored event, mapped to OCSF classes with observables |
+| **Teams** | Teams and membership (admin), alongside Keycloak-managed identity |
+| **Threat intel** | 300+ OSINT sources: feeds matched offline, live API lookups, pivot links |
+| **Ingestion** | JSON/NDJSON, syslog UDP, offline file import (11 formats), SMB share / folder watching with delete-after-ingest |
+
+Not included, on purpose: SOAR playbooks and UEBA risk scoring.
+
+### KQL
+
+```
+events
+| where level in ("error","crit") and time > ago(1h) and msg contains "failed"
+| summarize count() by host, bin(time, 10m)
+| order by count_ desc
+| take 20
+```
+
+Operators: `== != =~ !~ contains !contains has startswith endswith in !in in~ has_any matches regex < <= > >=`,
+combined with `and`, `or`, `not`, parentheses. Fields `timestamp`, `computer`, `message`, `severity` are aliases for
+`time`, `host`, `msg`, `level`. `has` is a case-insensitive substring match (not token-based). `where` stages compile to
+parameterised ClickHouse SQL; `summarize` runs as a ClickHouse `GROUP BY`. Anything after it, and `project`/`order`/`take` on
+raw events, works on at most the newest 10,000 matching events (the result says when it is truncated). `where` must come
+before `summarize`/`project`/`order`/`take`.
+
+### Correlation rules
+
+A rule with `steps` (2 to 6) instead of a `query`:
+
+```json
+{"id":"bf-then-ok","name":"Brute force then success","severity":"critical","group_by":"src_ip","window_sec":300,
+ "steps":[{"name":"failures","query":"msg~\"failed login\"","min":3},{"name":"success","query":"msg~\"accepted\""}]}
+```
+
+Steps must complete in order for events sharing the same `group_by` value inside the window; events lacking that field are ignored.
+Create them under **Rules & Correlation** or with `PUT /api/rules/{id}` (admin).
+
 ## Ingest
 
 ```bash
@@ -209,6 +253,13 @@ window. Without `threshold`, every match fires.
 | POST | `/api/intel/lookup/run?ioc=` | Execute ready API sources |
 | POST/GET | `/api/intel/sync` | Start / inspect a feed sync |
 | GET | `/api/search?q=&limit=&since_min=` | Hunt |
+| GET | `/api/explore/histogram`, `/facets?fields=`, `/fields` | Explorer data (`q`, `since_min`) |
+| POST | `/api/kql/run` | `{"query": "..."}` |
+| GET | `/api/kql/samples` | Built-in sample queries |
+| GET/POST/PUT/DELETE | `/api/kql/queries[/{id}]` | Saved queries (private to the owner unless `shared`) |
+| GET/POST/PUT/DELETE | `/api/dashboards[/{id}]`, GET `/api/dashboard-templates` | Dashboards |
+| POST | `/api/ocsf/parse` | `{"text": "..."}` or `{"events": [...]}`; GET `/api/ocsf/classes` |
+| GET/POST/DELETE | `/api/teams[/{id}]`, GET `/api/teams/{id}/members`, PUT `/api/users/{sub}/team` | Teams (writes: admin) |
 | GET | `/api/alerts` | Alerts, newest first |
 | POST | `/api/alerts/{id}/status` | `open` / `ack` / `closed` |
 | GET | `/api/rules` | Loaded rules |
@@ -227,12 +278,13 @@ All but `/healthz` and `/api/config` need `Authorization: Bearer <Keycloak token
 - **Import:** content-sniffing format detection, per-format parsers, batched inserts.
 - **Intel:** embedded catalogue, per-feed TSV cache reloaded at start, in-memory index (exact + CIDR + parent domain).
 - **Alerts** are persisted in the platform DB (ReplacingMergeTree) and reloaded at start.
-- **UI:** one embedded HTML file, no build step.
+- **UI:** React 19 + Vite + Recharts (`web/app`), built into `web/static` and embedded in the binary. The build output is committed so `go build` needs no Node; `make ui` rebuilds it. `npm run dev` in `web/app` serves it with hot reload against a server on :8080.
 
 ## Development
 
 ```bash
 go vet ./... && go test ./...
+(cd web/app && npm test)
 # add the ClickHouse-backed tests:
 TRACEWIRE_TEST_CH=http://127.0.0.1:8123 go test ./internal/store ./internal/platform
 ```

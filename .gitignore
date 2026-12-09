@@ -2,3 +2,5 @@ data/
 intel/
 /tracewire
 *.test
+web/app/node_modules/
+.env

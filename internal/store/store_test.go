@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -32,5 +34,12 @@ func TestNewIDMonotonic(t *testing.T) {
 			t.Fatalf("not increasing: %d <= %d", id, prev)
 		}
 		prev = id
+	}
+}
+
+func TestEventJSONKeepsLargeIDsExact(t *testing.T) {
+	b, _ := json.Marshal(Event{ID: 1884123707801075701, Msg: "x"})
+	if !strings.Contains(string(b), `"id":"1884123707801075701"`) {
+		t.Fatalf("event id must be a string: %s", b)
 	}
 }

@@ -13,7 +13,7 @@ import (
 
 // Event is a single log record. Fields holds free-form key/values.
 type Event struct {
-	ID     uint64            `json:"id"`
+	ID     uint64            `json:"id,string"` // string on the wire: IDs exceed 2^53, which JavaScript cannot represent
 	Time   time.Time         `json:"time"`
 	Source string            `json:"source"`
 	Host   string            `json:"host,omitempty"`

@@ -1,103 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tracewire</title>
-<style>
-:root{--bg:#10131a;--panel:#171b24;--line:#262c3a;--fg:#d9deea;--dim:#8590a8;--acc:#5eead4;--crit:#f87171;--high:#fb923c;--med:#facc15;--low:#60a5fa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
-header{display:flex;gap:16px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
-h1{font-size:15px;margin:0;color:var(--acc);letter-spacing:.12em}
-nav button{background:none;border:0;color:var(--dim);padding:6px 10px;cursor:pointer;font:inherit}
-nav button.on{color:var(--fg);border-bottom:2px solid var(--acc)}
-main{padding:18px;max-width:1200px;margin:auto}
-.bar{display:flex;gap:8px;margin-bottom:12px}
-input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:8px 10px;font:inherit;border-radius:4px}
-button.go{background:var(--acc);color:#04201c;border:0;padding:8px 14px;border-radius:4px;cursor:pointer;font:inherit;font-weight:700}
-table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--dim);font-weight:400;border-bottom:1px solid var(--line);padding:6px}
-td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
-.sev{padding:1px 7px;border-radius:3px;font-size:12px;color:#111}
-.critical{background:var(--crit)}.high{background:var(--high)}.medium{background:var(--med)}.low{background:var(--low)}
-.dim{color:var(--dim)}.stat{display:inline-block;margin-right:22px}
-select{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:8px;font:inherit;border-radius:4px}a{color:var(--acc)}.pill{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border:1px solid var(--line);border-radius:12px;font-size:12px}.hit{border-color:var(--crit);color:var(--crit)}#drop.over{border-color:var(--acc)}</style></head><body>
-<header><h1>TRACEWIRE</h1><nav><button id="t-hunt" class="on">Hunt</button><button id="t-alerts">Alerts</button><button id="t-rules">Rules</button><button id="t-import">Import</button><button id="t-intel">Intel</button></nav>
-<span style="flex:1"></span><span id="who" class="dim"></span><input id="key" type="password" placeholder="API key" style="max-width:200px;flex:none"><button id="login" hidden>Sign in</button><button id="logout" hidden>Sign out</button></header>
-<main>
-<section id="hunt"><div class="bar"><input id="q" placeholder='host=web-1 AND level!=info AND msg~"failed login"'><button class="go" id="run">Search</button></div><div id="hmeta" class="dim"></div><table><thead><tr><th>Time</th><th>Host</th><th>Level</th><th>Message</th></tr></thead><tbody id="hrows"></tbody></table></section>
-<section id="alerts" hidden><table><thead><tr><th>ID</th><th>Severity</th><th>Rule</th><th>Group</th><th>Hits</th><th>Time</th><th>Status</th></tr></thead><tbody id="arows"></tbody></table></section>
-<section id="rules" hidden><table><thead><tr><th>ID</th><th>Name</th><th>Severity</th><th>Query</th><th>Threshold</th></tr></thead><tbody id="rrows"></tbody></table></section>
-<section id="import" hidden>
-<div id="drop" style="border:2px dashed var(--line);border-radius:6px;padding:28px;text-align:center;margin-bottom:12px">
- <div>Drop log files here, or <label style="color:var(--acc);cursor:pointer">browse<input id="files" type="file" multiple hidden></label></div>
- <div class="dim" style="margin-top:6px">json/ndjson · syslog/auth.log · CEF · LEEF · Apache/nginx · Windows Event XML · Zeek · Suricata · CloudTrail · CSV · .gz / .zip</div></div>
-<div class="bar"><select id="ifmt"></select><input id="isrc" placeholder="source label (optional)"><input id="ihost" placeholder="default host (optional)"><input id="iyear" placeholder="year for syslog (optional)" style="max-width:190px"><label class="dim" style="white-space:nowrap"><input id="idet" type="checkbox" checked style="flex:none"> run detection</label></div>
-<div id="watchbox" style="margin:10px 0"></div>
-<div id="imeta" class="dim"></div>
-<table><thead><tr><th>File</th><th>Format</th><th>Lines</th><th>Events</th><th>Skipped</th><th></th></tr></thead><tbody id="irows"></tbody></table></section>
-<section id="intel" hidden>
-<div id="isum" style="margin-bottom:12px"></div>
-<div class="bar"><input id="ioc" placeholder="Look up an indicator: IP, domain, URL, hash, email, CVE"><button class="go" id="lk">Look up</button><button class="go" id="lkrun" style="background:var(--panel);color:var(--fg);border:1px solid var(--line)">Run API lookups</button><button class="go" id="sync" style="background:var(--panel);color:var(--fg);border:1px solid var(--line)">Sync feeds</button></div>
-<div id="lkres"></div><div id="syncmeta" class="dim"></div>
-<div class="bar" style="margin-top:14px"><select id="skind"><option value="">all kinds</option><option>feed</option><option>api</option><option>pivot</option></select><input id="sq" placeholder="filter sources"></div>
-<table><thead><tr><th>Kind</th><th>Source</th><th>Category</th><th>IOCs</th><th>Loaded</th></tr></thead><tbody id="srows"></tbody></table></section>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-$('key').value=localStorage.getItem('tw_key')||'';
-$('key').onchange=()=>localStorage.setItem('tw_key',$('key').value);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// ---- Keycloak login: OIDC authorization-code + PKCE, tokens kept in sessionStorage ----
-let cfg={auth:'open'};
-const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
-const redirect=location.origin+location.pathname;
-async function disco(){return (await fetch(cfg.issuer+'/.well-known/openid-configuration')).json()}
-async function login(){const d=await disco(),v=rnd(48),st=rnd(16);sessionStorage.setItem('tw_pkce',JSON.stringify({v,st}));
- const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
- location=d.authorization_endpoint+'?'+new URLSearchParams({response_type:'code',client_id:cfg.client_id,redirect_uri:redirect,scope:'openid profile email',state:st,code_challenge:ch,code_challenge_method:'S256'})}
-async function tokenReq(p){const d=await disco();const r=await fetch(d.token_endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cfg.client_id,...p})});if(!r.ok)throw new Error('token request failed');const t=await r.json();
- sessionStorage.setItem('tw_tok',JSON.stringify({a:t.access_token,r:t.refresh_token,e:Date.now()+(t.expires_in-20)*1000}))}
-async function callback(){const q=new URLSearchParams(location.search);if(!q.get('code'))return;const p=JSON.parse(sessionStorage.getItem('tw_pkce')||'{}');history.replaceState({},'',redirect);
- if(!p.st||q.get('state')!==p.st){alert('login state mismatch');return}sessionStorage.removeItem('tw_pkce');
- await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:redirect,code_verifier:p.v})}
-async function bearer(){let t=JSON.parse(sessionStorage.getItem('tw_tok')||'null');if(!t)return '';
- if(Date.now()>t.e){if(!t.r){sessionStorage.removeItem('tw_tok');return ''}try{await tokenReq({grant_type:'refresh_token',refresh_token:t.r});t=JSON.parse(sessionStorage.getItem('tw_tok'))}catch(e){sessionStorage.removeItem('tw_tok');return ''}}return t.a}
-async function api(p,o={}){o.headers={...(o.headers||{})};const b=cfg.auth==='oidc'?await bearer():'';if(b)o.headers.Authorization='Bearer '+b;else if($('key').value)o.headers['X-API-Key']=$('key').value;
- const r=await fetch(p,o);if(r.status===401&&cfg.auth==='oidc'){sessionStorage.removeItem('tw_tok');$('login').hidden=false}
- if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()}
-$('login').onclick=login;
-$('logout').onclick=async()=>{const d=await disco();sessionStorage.removeItem('tw_tok');location=d.end_session_endpoint+'?'+new URLSearchParams({client_id:cfg.client_id,post_logout_redirect_uri:redirect})};
-(async()=>{try{cfg=await (await fetch('/api/config')).json()}catch(e){}
- if(cfg.auth==='oidc'){try{await callback()}catch(e){alert(e.message)}
-  try{const me=await api('/api/me');$('who').textContent=me.name+' ('+me.role+')';$('logout').hidden=false;$('key').hidden=true}catch(e){$('login').hidden=false}}
- else if(cfg.auth==='open')$('key').hidden=true;
- hunt()})();
-const tabs=['hunt','alerts','rules','import','intel'];
-tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(x=>{$(x).hidden=x!==t;$('t-'+x).classList.toggle('on',x===t)});({hunt:hunt,alerts:alerts,rules:rules,import:initImport,intel:intel})[t]()});
-async function hunt(){try{const d=await api('/api/search?limit=200&q='+encodeURIComponent($('q').value));$('hmeta').textContent=d.count+' events';
-$('hrows').innerHTML=d.events.map(e=>`<tr><td class="dim">${esc(new Date(e.time).toLocaleString())}</td><td>${esc(e.host)}</td><td>${esc(e.level)}</td><td>${esc(e.msg)}</td></tr>`).join('')}catch(e){$('hmeta').textContent='Error: '+e.message}}
-async function alerts(){try{const a=await api('/api/alerts');$('arows').innerHTML=a.map(x=>`<tr><td>${esc(x.id)}</td><td><span class="sev ${esc(x.severity)}">${esc(x.severity)}</span></td><td>${esc(x.name)}</td><td>${esc(x.group)}</td><td>${x.count}</td><td class="dim">${esc(new Date(x.time).toLocaleString())}</td><td><select onchange="setSt('${esc(x.id)}',this.value)">${['open','ack','closed'].map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}catch(e){$('arows').innerHTML='<tr><td>'+esc(e.message)+'</td></tr>'}}
-window.setSt=(id,s)=>api('/api/alerts/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})}).then(alerts);
-async function rules(){try{const r=await api('/api/rules');$('rrows').innerHTML=r.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td><span class="sev ${esc(x.severity)}">${esc(x.severity)}</span></td><td>${esc(x.query)}</td><td>${x.threshold?x.threshold+' / '+(x.window_sec||60)+'s by '+esc(x.group_by):'-'}</td></tr>`).join('')}catch(e){}}
-let fmtLoaded=false;
-async function watchStatus(){try{const w=await api('/api/watch');$('watchbox').innerHTML=w.length?'<b>Share watchers</b>'+w.map(x=>`<div class="dim" style="margin:4px 0"><span class="pill">${esc(x.target||'connecting…')}</span> ${x.ingested} files ingested · ${x.events} events · ${x.deleted} removed from share · ${x.failed} failed · ${x.waiting} waiting${x.delete_after_ingest?'':' · files kept'}${x.last_error?' · <span style="color:var(--crit)">'+esc(x.last_error)+'</span>':''}<br>${(x.recent||[]).slice(-4).map(esc).join('<br>')}</div>`).join(''):''}catch(e){}}
-async function initImport(){watchStatus();if(fmtLoaded)return;try{const f=await api('/api/import/formats');$('ifmt').innerHTML=f.map(x=>`<option>${esc(x)}</option>`).join('');fmtLoaded=true}catch(e){}}
-async function upload(files){if(!files.length)return;$('imeta').textContent='Importing '+files.length+' file(s)…';
- const fd=new FormData();[...files].forEach(f=>fd.append('file',f,f.name));
- const p=new URLSearchParams({format:$('ifmt').value||'auto',detect:$('idet').checked});if($('isrc').value)p.set('source',$('isrc').value);if($('ihost').value)p.set('host',$('ihost').value);if($('iyear').value)p.set('year',$('iyear').value);
- try{const d=await api('/api/import?'+p,{method:'POST',body:fd});$('imeta').textContent=d.events+' events imported · '+d.alerts_total+' alerts total';
-  $('irows').innerHTML=d.files.map(f=>`<tr><td>${esc(f.file)}</td><td>${esc(f.format)}</td><td>${f.lines}</td><td>${f.events}</td><td>${f.skipped}</td><td style="color:var(--crit)">${esc(f.error||'')}</td></tr>`).join('')}catch(e){$('imeta').textContent='Error: '+e.message}}
-$('files').onchange=e=>upload(e.target.files);
-const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');upload(e.dataTransfer.files)};
-async function intel(){try{const d=await api('/api/intel/sources?kind='+$('skind').value+'&q='+encodeURIComponent($('sq').value));const s=d.summary;
- $('isum').innerHTML=`<span class="stat"><b style="color:var(--acc);font-size:22px">${s.total}</b> sources</span>`+Object.entries(s.by_kind).map(([k,v])=>`<span class="stat">${v} ${esc(k)}</span>`).join('');
- $('srows').innerHTML=d.sources.map(x=>`<tr><td>${esc(x.kind)}</td><td><a href="${esc(x.url.split('{')[0])}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>${x.auth?` <span class="dim">[key: ${esc(x.auth.env)}${x.ready?' ✓':''}]</span>`:''}</td><td>${esc(x.category)}</td><td>${esc((x.iocs||[]).join(', '))}</td><td>${x.kind==='feed'?x.loaded:''}</td></tr>`).join('');
- syncStatus()}catch(e){$('isum').textContent='Error: '+e.message}}
-$('skind').onchange=intel;$('sq').oninput=()=>{clearTimeout(window._t);window._t=setTimeout(intel,250)};
-async function syncStatus(){try{const d=await api('/api/intel/sync');$('syncmeta').textContent=d.running?'Sync running…':(d.finished_at&&d.finished_at.startsWith('0001')?'Feeds not synced yet. '+d.indicators+' indicators loaded.':`Last sync: ${d.ok} ok, ${d.failed} failed, ${d.indicators} indicators loaded.`);if(d.running)setTimeout(()=>{syncStatus();intel()},3000)}catch(e){}}
-$('sync').onclick=async()=>{try{await api('/api/intel/sync',{method:'POST',body:'{}'});syncStatus()}catch(e){$('syncmeta').textContent='Error: '+e.message}};
-async function lookup(run){const v=$('ioc').value.trim();if(!v)return;try{const d=await api('/api/intel/lookup?ioc='+encodeURIComponent(v));let h=`<p><b>${esc(d.normalized)}</b> <span class="dim">(${esc(d.type)})</span> `+(d.hits&&d.hits.length?d.hits.map(x=>`<span class="pill hit">${esc(x)}</span>`).join(''):'<span class="dim">not listed in any synced feed</span>')+'</p>';
- h+='<p>'+d.pivots.map(x=>`<a class="pill" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join('')+'</p>';
- if(run){const r=await api('/api/intel/lookup/run?ioc='+encodeURIComponent(v),{method:'POST'});h+='<table><thead><tr><th>API</th><th>Status</th><th>Response</th></tr></thead><tbody>'+r.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.status||''} ${esc(x.error||'')}</td><td><code>${esc((x.body||'').slice(0,400))}</code></td></tr>`).join('')+'</tbody></table>'}
- $('lkres').innerHTML=h}catch(e){$('lkres').textContent='Error: '+e.message}}
-$('lk').onclick=()=>lookup(false);$('lkrun').onclick=()=>lookup(true);$('ioc').onkeydown=e=>{if(e.key==='Enter')lookup(false)};
-$('run').onclick=hunt;$('q').onkeydown=e=>{if(e.key==='Enter')hunt()};
-</script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tracewire</title>
+    <script type="module" crossorigin src="/assets/index-DZQ8vZvc.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BvQbPmmt.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

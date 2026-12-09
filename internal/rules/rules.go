@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -62,6 +63,19 @@ type Alert struct {
 	EventIDs []uint64  `json:"event_ids"`
 	Tags     []string  `json:"tags,omitempty"`
 	Status   string    `json:"status"` // open|ack|closed
+}
+
+// MarshalJSON emits event_ids as strings: they exceed 2^53, which JavaScript clients round.
+func (a Alert) MarshalJSON() ([]byte, error) {
+	type plain Alert
+	ids := make([]string, len(a.EventIDs))
+	for i, id := range a.EventIDs {
+		ids[i] = strconv.FormatUint(id, 10)
+	}
+	return json.Marshal(struct {
+		plain
+		EventIDs []string `json:"event_ids"`
+	}{plain(a), ids})
 }
 
 type Engine struct {

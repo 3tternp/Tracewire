@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -169,5 +171,16 @@ func TestCorrelationSequence(t *testing.T) {
 	}
 	if err := e.SetRules([]*Rule{{ID: "x", Steps: []Step{{Query: "a=b"}, {Query: "c=d AND"}}}}); err == nil {
 		t.Fatal("invalid step query accepted")
+	}
+}
+
+func TestAlertJSONKeepsLargeIDsExact(t *testing.T) {
+	big := uint64(1884123707801075701) // > 2^53: a JSON number would be rounded by JavaScript
+	b, err := json.Marshal(&Alert{ID: "A-1", EventIDs: []uint64{big}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"event_ids":["1884123707801075701"]`) {
+		t.Fatalf("event ids must be strings: %s", b)
 	}
 }
