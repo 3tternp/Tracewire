@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/3tternp/tracewire/internal/intel"
 	"github.com/3tternp/tracewire/internal/rules"
 	"github.com/3tternp/tracewire/internal/store"
+	"github.com/3tternp/tracewire/internal/watcher"
 	"github.com/3tternp/tracewire/web"
 )
 
@@ -31,6 +33,9 @@ func main() {
 			return
 		case "intel":
 			cmdIntel(os.Args[2:])
+			return
+		case "drain":
+			cmdDrain(os.Args[2:])
 			return
 		case "serve":
 			os.Args = append(os.Args[:1], os.Args[2:]...)
@@ -47,6 +52,7 @@ func serve() {
 	keep := flag.Int("retention-days", 30, "days of events to keep")
 	intelDir := flag.String("intel", "./intel", "directory for synced threat-intel feeds")
 	syncEvery := flag.Duration("intel-sync", 0, "re-sync feeds on this interval, e.g. 6h (0 = manual only)")
+	wf := addWatchFlags(flag.CommandLine)
 	flag.Parse()
 
 	st, err := store.Open(*data)
@@ -82,6 +88,16 @@ func serve() {
 	srv := &api.Server{Store: st, Engine: eng, Key: os.Getenv("TRACEWIRE_KEY"), UI: web.FS(), Catalog: cat, Index: idx, Syncer: sy}
 	if srv.Key == "" {
 		log.Println("WARNING: TRACEWIRE_KEY not set; API is unauthenticated")
+	}
+
+	for _, wcfg := range wf.build(srv, *data) {
+		w, err := watcher.New(wcfg)
+		if err != nil {
+			log.Fatalf("watcher: %v", err)
+		}
+		srv.Watchers = append(srv.Watchers, w)
+		go w.Run(context.Background())
+		log.Printf("watching %s every %s (delete after ingest: %v)", wcfg.Label, wcfg.Interval, wcfg.Delete)
 	}
 
 	if *syslogAddr != "" {
@@ -278,5 +294,134 @@ func cmdIntel(args []string) {
 		}
 	default:
 		log.Fatalf("unknown intel command %q", args[0])
+	}
+}
+
+// ---- SMB share / folder watching ----
+
+type multi []string
+
+func (m *multi) String() string     { return strings.Join(*m, ",") }
+func (m *multi) Set(v string) error { *m = append(*m, v); return nil }
+
+type watchFlags struct {
+	smb, dirs        multi
+	user, domain     *string
+	interval, minAge *time.Duration
+	keep, norecurse  *bool
+	patterns         *string
+	maxMB            *int
+	noDetect         *bool
+}
+
+func addWatchFlags(fs *flag.FlagSet) *watchFlags {
+	w := &watchFlags{}
+	fs.Var(&w.smb, "smb", "SMB share to ingest from: smb://[domain;]user@host[:port]/share[/dir] (repeatable; password via TRACEWIRE_SMB_PASSWORD)")
+	fs.Var(&w.dirs, "watch", "directory to ingest from: local, mounted share, or UNC path like \\\\srv\\logs (repeatable)")
+	w.user = fs.String("smb-user", "", "SMB user (overrides the one in the URL)")
+	w.domain = fs.String("smb-domain", "", "SMB domain/workgroup")
+	w.interval = fs.Duration("watch-interval", 30*time.Second, "how often to scan")
+	w.minAge = fs.Duration("watch-min-age", 15*time.Second, "ignore files modified more recently than this (still being written)")
+	w.keep = fs.Bool("watch-keep", false, "do NOT delete files after ingestion (default: delete once safely stored)")
+	w.norecurse = fs.Bool("watch-flat", false, "do not descend into sub-directories")
+	w.patterns = fs.String("watch-pattern", "", "comma-separated globs on file names, e.g. '*.log,*.gz,*.json' (default: all)")
+	w.maxMB = fs.Int("watch-max-mb", 1024, "skip files larger than this many MB")
+	w.noDetect = fs.Bool("watch-no-detect", false, "ingest without running detection rules")
+	return w
+}
+
+// build turns the flags into watcher configs (one per share/dir).
+func (wf *watchFlags) build(srv *api.Server, dataDir string) []watcher.Config {
+	var pats []string
+	for _, p := range strings.Split(*wf.patterns, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			pats = append(pats, p)
+		}
+	}
+	mk := func(label string, open func() (watcher.FS, error)) watcher.Config {
+		return watcher.Config{
+			Label: label, Open: open, Interval: *wf.interval, MinAge: *wf.minAge, Delete: !*wf.keep,
+			Recursive: !*wf.norecurse, Patterns: pats, MaxBytes: int64(*wf.maxMB) << 20,
+			JournalPath: filepath.Join(dataDir, "ingest-journal.jsonl"),
+			Sync:        srv.Store.Sync,
+			Logf:        func(f string, a ...any) { log.Printf("[watch "+label+"] "+f, a...) },
+			Ingest: func(name string, r io.Reader) ([]importer.Result, error) {
+				return srv.IngestFile(name, r, importer.Options{Origin: label}, !*wf.noDetect)
+			},
+		}
+	}
+	var out []watcher.Config
+	for _, raw := range wf.smb {
+		t, err := watcher.ParseSMBURL(raw)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if *wf.user != "" {
+			t.User = *wf.user
+		}
+		if *wf.domain != "" {
+			t.Domain = *wf.domain
+		}
+		if t.User == "" {
+			log.Fatalf("smb: no user for %s (use user@host in the URL or -smb-user)", raw)
+		}
+		pw := os.Getenv("TRACEWIRE_SMB_PASSWORD")
+		t2 := t
+		out = append(out, mk(fmt.Sprintf("smb://%s/%s/%s", t.Host, t.Share, t.Dir), func() (watcher.FS, error) { return watcher.NewSMB(t2, pw) }))
+	}
+	for _, d := range wf.dirs {
+		d := d
+		out = append(out, mk(d, func() (watcher.FS, error) { return watcher.NewLocal(d) }))
+	}
+	return out
+}
+
+// cmdDrain runs one scan of the configured shares/dirs and exits (cron-friendly).
+func cmdDrain(args []string) {
+	fs := flag.NewFlagSet("drain", flag.ExitOnError)
+	data := fs.String("data", "./data", "event storage directory")
+	rulesDir := fs.String("rules", "./rules.d", "directory of JSON rule files")
+	intelDir := fs.String("intel", "./intel", "synced threat-intel feeds (enrichment)")
+	wf := addWatchFlags(fs)
+	fs.Parse(args)
+	if len(wf.smb)+len(wf.dirs) == 0 {
+		fmt.Fprintln(os.Stderr, "usage: tracewire drain (-smb URL | -watch DIR)... [flags]")
+		os.Exit(2)
+	}
+	st, err := store.Open(*data)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer st.Close()
+	eng := rules.New()
+	if err := eng.LoadDir(*rulesDir); err != nil {
+		log.Fatalf("load rules: %v", err)
+	}
+	if err := eng.Persist(filepath.Join(*data, "alerts.jsonl")); err != nil {
+		log.Fatal(err)
+	}
+	defer eng.ClosePersist()
+	idx := intel.NewIndex()
+	idx.LoadDir(*intelDir)
+	srv := &api.Server{Store: st, Engine: eng, Index: idx}
+	failed := 0
+	for _, cfg := range wf.build(srv, *data) {
+		cfg.MinAge = *wf.minAge
+		w, err := watcher.New(cfg)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := w.ScanOnce(context.Background()); err != nil {
+			log.Printf("%s: %v", cfg.Label, err)
+			failed++
+			continue
+		}
+		s := w.Status()
+		fmt.Printf("%s: %d files seen, %d ingested (%d events), %d removed, %d failed, %d still being written\n", s.Target, s.Seen, s.Ingested, s.Events, s.Deleted, s.Failed, s.Waiting)
+		failed += s.Failed
+	}
+	fmt.Printf("alerts raised: %d\n", eng.AlertCount())
+	if failed > 0 {
+		os.Exit(1)
 	}
 }

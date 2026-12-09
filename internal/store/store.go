@@ -153,6 +153,19 @@ func (s *Store) AppendBatch(batch []Event) ([]*Event, error) {
 	return out, nil
 }
 
+// Sync flushes all open segment files to stable storage.
+func (s *Store) Sync() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var first error
+	for _, f := range s.files {
+		if err := f.Sync(); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
+}
+
 // Scan calls fn for each event newest-first until fn returns false.
 func (s *Store) Scan(fn func(*Event) bool) {
 	s.mu.RLock()

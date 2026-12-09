@@ -20,6 +20,7 @@ import (
 	"github.com/3tternp/tracewire/internal/query"
 	"github.com/3tternp/tracewire/internal/rules"
 	"github.com/3tternp/tracewire/internal/store"
+	"github.com/3tternp/tracewire/internal/watcher"
 )
 
 type Server struct {
@@ -34,6 +35,8 @@ type Server struct {
 	Index   *intel.Index
 	Syncer  *intel.Syncer
 	HTTP    *http.Client // used for API lookups (tests inject a stub)
+
+	Watchers []*watcher.Watcher // SMB / folder watchers, shown in /api/watch
 
 	syncMu     sync.Mutex
 	syncing    bool
@@ -147,6 +150,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/import", s.auth(s.handleImport))
 	mux.HandleFunc("GET /api/import/formats", s.auth(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, importer.Formats)
+	}))
+	mux.HandleFunc("GET /api/watch", s.auth(func(w http.ResponseWriter, r *http.Request) {
+		out := []watcher.Status{}
+		for _, x := range s.Watchers {
+			out = append(out, x.Status())
+		}
+		writeJSON(w, 200, out)
 	}))
 	mux.HandleFunc("GET /api/intel/sources", s.auth(s.handleSources))
 	mux.HandleFunc("GET /api/intel/lookup", s.auth(s.handleLookup))
@@ -356,4 +366,26 @@ func contains(l []string, v string) bool {
 		}
 	}
 	return false
+}
+
+// IngestFile parses one file (unwrapping archives), enriches and stores its events,
+// runs detection, and returns only after everything is handed to the store.
+// It is the ingestion path shared by the SMB / folder watchers.
+func (s *Server) IngestFile(name string, r io.Reader, o importer.Options, detect bool) ([]importer.Result, error) {
+	var batch []store.Event
+	var ferr error
+	flush := func() {
+		if len(batch) > 0 && ferr == nil {
+			ferr = s.ProcessBatch(batch, detect)
+		}
+		batch = batch[:0]
+	}
+	res := importer.File(name, r, o, func(e store.Event) {
+		batch = append(batch, e)
+		if len(batch) >= 5000 {
+			flush()
+		}
+	})
+	flush()
+	return res, ferr
 }

@@ -29,6 +29,7 @@ select{background:var(--panel);border:1px solid var(--line);color:var(--fg);padd
  <div>Drop log files here, or <label style="color:var(--acc);cursor:pointer">browse<input id="files" type="file" multiple hidden></label></div>
  <div class="dim" style="margin-top:6px">json/ndjson · syslog/auth.log · CEF · LEEF · Apache/nginx · Windows Event XML · Zeek · Suricata · CloudTrail · CSV · .gz / .zip</div></div>
 <div class="bar"><select id="ifmt"></select><input id="isrc" placeholder="source label (optional)"><input id="ihost" placeholder="default host (optional)"><input id="iyear" placeholder="year for syslog (optional)" style="max-width:190px"><label class="dim" style="white-space:nowrap"><input id="idet" type="checkbox" checked style="flex:none"> run detection</label></div>
+<div id="watchbox" style="margin:10px 0"></div>
 <div id="imeta" class="dim"></div>
 <table><thead><tr><th>File</th><th>Format</th><th>Lines</th><th>Events</th><th>Skipped</th><th></th></tr></thead><tbody id="irows"></tbody></table></section>
 <section id="intel" hidden>
@@ -52,7 +53,8 @@ async function alerts(){try{const a=await api('/api/alerts');$('arows').innerHTM
 window.setSt=(id,s)=>api('/api/alerts/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})}).then(alerts);
 async function rules(){try{const r=await api('/api/rules');$('rrows').innerHTML=r.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td><span class="sev ${esc(x.severity)}">${esc(x.severity)}</span></td><td>${esc(x.query)}</td><td>${x.threshold?x.threshold+' / '+(x.window_sec||60)+'s by '+esc(x.group_by):'-'}</td></tr>`).join('')}catch(e){}}
 let fmtLoaded=false;
-async function initImport(){if(fmtLoaded)return;try{const f=await api('/api/import/formats');$('ifmt').innerHTML=f.map(x=>`<option>${esc(x)}</option>`).join('');fmtLoaded=true}catch(e){}}
+async function watchStatus(){try{const w=await api('/api/watch');$('watchbox').innerHTML=w.length?'<b>Share watchers</b>'+w.map(x=>`<div class="dim" style="margin:4px 0"><span class="pill">${esc(x.target||'connecting…')}</span> ${x.ingested} files ingested · ${x.events} events · ${x.deleted} removed from share · ${x.failed} failed · ${x.waiting} waiting${x.delete_after_ingest?'':' · files kept'}${x.last_error?' · <span style="color:var(--crit)">'+esc(x.last_error)+'</span>':''}<br>${(x.recent||[]).slice(-4).map(esc).join('<br>')}</div>`).join(''):''}catch(e){}}
+async function initImport(){watchStatus();if(fmtLoaded)return;try{const f=await api('/api/import/formats');$('ifmt').innerHTML=f.map(x=>`<option>${esc(x)}</option>`).join('');fmtLoaded=true}catch(e){}}
 async function upload(files){if(!files.length)return;$('imeta').textContent='Importing '+files.length+' file(s)…';
  const fd=new FormData();[...files].forEach(f=>fd.append('file',f,f.name));
  const p=new URLSearchParams({format:$('ifmt').value||'auto',detect:$('idet').checked});if($('isrc').value)p.set('source',$('isrc').value);if($('ihost').value)p.set('host',$('ihost').value);if($('iyear').value)p.set('year',$('iyear').value);

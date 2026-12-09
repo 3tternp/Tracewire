@@ -26,6 +26,7 @@ type Options struct {
 	Host   string // default host when the record has none
 	Year   int    // year for syslog lines that omit it (default: current year)
 	Max    int    // max events per file (default 2,000,000)
+	Origin string // recorded in import.origin (e.g. the SMB share a file came from)
 }
 
 // Result summarises one file.
@@ -109,6 +110,9 @@ func File(name string, r io.Reader, o Options, emit func(store.Event)) []Result 
 		}
 		ev.Fields["import.file"] = name
 		ev.Fields["import.format"] = format
+		if o.Origin != "" {
+			ev.Fields["import.origin"] = o.Origin
+		}
 		res.Events++
 		emit(ev)
 	}

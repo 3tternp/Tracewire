@@ -1,7 +1,8 @@
 # Tracewire
 
 A lightweight, single-binary SIEM: ingest logs, import offline logs, enrich with 300+ open OSINT
-sources, detect threats, hunt through events. Go standard library only, no database.
+sources, pull logs from SMB shares, detect threats, hunt through events. No database; the only
+third-party dependency is `go-smb2` for the native SMB client.
 
 ## Quick start
 
@@ -55,6 +56,44 @@ their original timestamps, are stored in time order, enriched, and run through t
 
 `.gz` and `.zip` archives are unwrapped. Binary `.evtx` is not parsed directly: export it with
 `wevtutil` or `Get-WinEvent | Export-Csv` first.
+
+## Ingest from an SMB share (files are removed after ingestion)
+
+Point Tracewire at a share where systems drop logs. It polls, ingests each file through the same
+pipeline as offline imports (auto-detect, parse, **enrich**, detect), then **removes the file from the
+share**.
+
+```bash
+export TRACEWIRE_SMB_PASSWORD='...'          # never put the password in the URL or a flag
+tracewire -smb 'smb://CORP;svc-siem@fileserver/logs/incoming' -watch-interval 30s
+
+# a mounted share or a Windows UNC path works too (no SMB client needed):
+tracewire -watch /mnt/logdrop
+tracewire -watch '\\fileserver\logs\incoming'
+
+# one scan and exit (cron / scheduled task):
+tracewire drain -smb 'smb://svc-siem@fileserver/logs/incoming'
+```
+
+`-smb` and `-watch` are repeatable. Other flags: `-smb-user`, `-smb-domain`, `-watch-min-age 15s`,
+`-watch-pattern '*.log,*.gz'`, `-watch-flat`, `-watch-max-mb`, `-watch-no-detect`, and
+**`-watch-keep`** to ingest without deleting. The Import tab shows each watcher's counters and recent
+activity (`GET /api/watch`).
+
+**When a file is removed.** A file is deleted only after all of these hold; otherwise it stays on the
+share and is retried every 5 minutes:
+
+1. it parsed without error and produced at least one event (empty or unparseable files are never deleted),
+2. every byte was read and the size matched the directory listing (a file that grew mid-read is kept),
+3. the events were flushed to disk (`fsync`) and an audit record was written,
+4. it had not been modified for `-watch-min-age` (so half-copied files are skipped).
+
+Temp-looking names (`.part`, `.tmp`, `~$...`, dotfiles) and symlinks are ignored; paths cannot escape
+the share root. `data/ingest-journal.jsonl` records every file (name, size, SHA-256, event count,
+formats, deleted or not), so a deleted source can still be accounted for. If a delete is refused
+(permissions), the file is ingested once and never again, even across restarts. Each event carries
+`import.file` and `import.origin` (the share). Use a share account with *read + delete* only on the
+drop folder.
 
 ## Threat-intel enrichment (315 sources)
 
