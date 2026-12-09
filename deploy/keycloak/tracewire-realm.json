@@ -1,0 +1,32 @@
+{
+  "realm": "tracewire",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {"name": "tracewire-viewer", "description": "Read events, alerts and rules"},
+      {"name": "tracewire-analyst", "description": "Viewer + ingest, import, triage alerts"},
+      {"name": "tracewire-admin", "description": "Analyst + rules, API keys, users, audit, feed sync"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "tracewire",
+      "name": "Tracewire",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:8080"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/*"
+      }
+    }
+  ],
+  "users": []
+}

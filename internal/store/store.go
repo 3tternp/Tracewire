@@ -1,18 +1,13 @@
-// Package store is Tracewire's append-only event log.
-//
-// Events are written as JSON lines to day-segmented files and mirrored in an
-// in-memory slice for fast scans. Retention drops whole segments.
+// Package store is Tracewire's event log. Production uses ClickHouse (the "logs"
+// database); Memory is a test double with identical semantics.
 package store
 
 import (
-	"bufio"
-	"encoding/json"
+	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
-	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -42,187 +37,127 @@ func (e *Event) Get(name string) string {
 	return e.Fields[name]
 }
 
-type Store struct {
+// Query is a compiled hunt expression. Match is used by the streaming detection
+// engine and the memory store; SQL by ClickHouse.
+type Query interface {
+	Match(*Event) bool
+	SQL(b *SQLBuilder) string
+}
+
+// SQLBuilder collects bound parameters while a Query renders itself to SQL, so user
+// input is never concatenated into the statement.
+type SQLBuilder struct {
+	Params map[string]string
+}
+
+func NewSQLBuilder() *SQLBuilder { return &SQLBuilder{Params: map[string]string{}} }
+
+// Param binds v and returns its placeholder.
+func (b *SQLBuilder) Param(v string) string {
+	name := fmt.Sprintf("p%d", len(b.Params))
+	b.Params[name] = v
+	return "{" + name + ":String}"
+}
+
+// Col returns the SQL expression for a field: a real column or a map lookup.
+func (b *SQLBuilder) Col(field string) string {
+	switch field {
+	case "source", "host", "level", "msg":
+		return field
+	}
+	return "fields[" + b.Param(field) + "]"
+}
+
+// Filter selects events for Search. A nil Query matches everything.
+type Filter struct {
+	Query Query
+	Since time.Time
+	Limit int
+}
+
+// Store is the event log.
+type Store interface {
+	Append(Event) (*Event, error)
+	// AppendBatch stores many events (offline imports); the result is in time order.
+	AppendBatch([]Event) ([]*Event, error)
+	// Search returns matching events newest-first.
+	Search(ctx context.Context, f Filter) ([]*Event, error)
+	Count(ctx context.Context) (int64, error)
+	// Sync returns once everything appended so far is durably stored.
+	Sync() error
+	Close() error
+}
+
+var idSeq atomic.Uint64
+
+// NewID returns a time-ordered, process-unique 63-bit ID (ms timestamp + counter),
+// stable across restarts without coordination.
+func NewID() uint64 {
+	return uint64(time.Now().UnixMilli())<<20 | (idSeq.Add(1) & 0xFFFFF)
+}
+
+// ---- Memory ----
+
+// Memory is an in-process Store used by tests and tools.
+type Memory struct {
 	mu     sync.RWMutex
-	dir    string
 	events []*Event
-	nextID uint64
-	files  map[string]*os.File // open segment handles by day
 }
 
-// Open loads existing segments from dir (created if missing).
-func Open(dir string) (*Store, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, err
-	}
-	s := &Store{dir: dir, nextID: 1, files: map[string]*os.File{}}
-	files, _ := filepath.Glob(filepath.Join(dir, "events-*.jsonl"))
-	sort.Strings(files)
-	for _, f := range files {
-		fh, err := os.Open(f)
-		if err != nil {
-			return nil, err
-		}
-		sc := bufio.NewScanner(fh)
-		sc.Buffer(make([]byte, 1<<20), 8<<20)
-		for sc.Scan() {
-			var e Event
-			if json.Unmarshal(sc.Bytes(), &e) == nil {
-				ev := e
-				s.events = append(s.events, &ev)
-				if e.ID >= s.nextID {
-					s.nextID = e.ID + 1
-				}
-			}
-		}
-		fh.Close()
-	}
-	return s, nil
-}
+func NewMemory() *Memory { return &Memory{} }
 
-func (s *Store) segment(day string) (*os.File, error) {
-	if f, ok := s.files[day]; ok {
-		return f, nil
-	}
-	if len(s.files) >= 64 { // bound open handles during wide-ranging imports
-		for d, f := range s.files {
-			f.Close()
-			delete(s.files, d)
-		}
-	}
-	f, err := os.OpenFile(filepath.Join(s.dir, fmt.Sprintf("events-%s.jsonl", day)), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+func (m *Memory) Append(e Event) (*Event, error) {
+	r, err := m.AppendBatch([]Event{e})
 	if err != nil {
 		return nil, err
 	}
-	s.files[day] = f
-	return f, nil
+	return r[0], nil
 }
 
-func (s *Store) write(e *Event) error {
-	if e.Time.IsZero() {
-		e.Time = time.Now().UTC()
-	}
-	e.Time = e.Time.UTC()
-	e.ID = s.nextID
-	s.nextID++
-	f, err := s.segment(e.Time.Format("2006-01-02"))
-	if err != nil {
-		return err
-	}
-	b, _ := json.Marshal(e)
-	_, err = f.Write(append(b, '\n'))
-	return err
-}
-
-// Append assigns an ID, persists and indexes the event, keeping time order.
-func (s *Store) Append(e Event) (*Event, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.write(&e); err != nil {
-		return nil, err
-	}
-	ev := e
-	n := len(s.events)
-	if n == 0 || !ev.Time.Before(s.events[n-1].Time) {
-		s.events = append(s.events, &ev)
-	} else {
-		i := sort.Search(n, func(i int) bool { return s.events[i].Time.After(ev.Time) })
-		s.events = append(s.events, nil)
-		copy(s.events[i+1:], s.events[i:])
-		s.events[i] = &ev
-	}
-	return &ev, nil
-}
-
-// AppendBatch stores many events (e.g. an offline import), sorting by time once.
-// The returned events are in time order.
-func (s *Store) AppendBatch(batch []Event) ([]*Event, error) {
+func (m *Memory) AppendBatch(batch []Event) ([]*Event, error) {
 	sort.SliceStable(batch, func(i, j int) bool { return batch[i].Time.Before(batch[j].Time) })
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	out := make([]*Event, 0, len(batch))
 	for i := range batch {
-		if err := s.write(&batch[i]); err != nil {
-			return out, err
-		}
 		ev := batch[i]
+		if ev.Time.IsZero() {
+			ev.Time = time.Now()
+		}
+		ev.Time = ev.Time.UTC()
+		ev.ID = NewID()
 		out = append(out, &ev)
 	}
-	s.events = append(s.events, out...)
-	sort.SliceStable(s.events, func(i, j int) bool { return s.events[i].Time.Before(s.events[j].Time) })
+	m.mu.Lock()
+	m.events = append(m.events, out...)
+	sort.SliceStable(m.events, func(i, j int) bool { return m.events[i].Time.Before(m.events[j].Time) })
+	m.mu.Unlock()
 	return out, nil
 }
 
-// Sync flushes all open segment files to stable storage.
-func (s *Store) Sync() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var first error
-	for _, f := range s.files {
-		if err := f.Sync(); err != nil && first == nil {
-			first = err
+func (m *Memory) Search(_ context.Context, f Filter) ([]*Event, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	limit := f.Limit
+	if limit <= 0 {
+		limit = 100
+	}
+	out := []*Event{}
+	for i := len(m.events) - 1; i >= 0 && len(out) < limit; i-- {
+		e := m.events[i]
+		if !f.Since.IsZero() && e.Time.Before(f.Since) {
+			break
+		}
+		if f.Query == nil || f.Query.Match(e) {
+			out = append(out, e)
 		}
 	}
-	return first
+	return out, nil
 }
 
-// Scan calls fn for each event newest-first until fn returns false.
-func (s *Store) Scan(fn func(*Event) bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for i := len(s.events) - 1; i >= 0; i-- {
-		if !fn(s.events[i]) {
-			return
-		}
-	}
+func (m *Memory) Count(context.Context) (int64, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return int64(len(m.events)), nil
 }
 
-func (s *Store) Len() int {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return len(s.events)
-}
-
-// Purge removes segments (and in-memory events) older than keep days.
-func (s *Store) Purge(keepDays int) int {
-	cutoff := time.Now().UTC().AddDate(0, 0, -keepDays).Format("2006-01-02")
-	files, _ := filepath.Glob(filepath.Join(s.dir, "events-*.jsonl"))
-	removed := 0
-	for _, f := range files {
-		day := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), "events-"), ".jsonl")
-		if day < cutoff {
-			s.mu.Lock()
-			if h, ok := s.files[day]; ok {
-				h.Close()
-				delete(s.files, day)
-			}
-			s.mu.Unlock()
-			if os.Remove(f) == nil {
-				removed++
-			}
-		}
-	}
-	s.mu.Lock()
-	kept := s.events[:0]
-	for _, e := range s.events {
-		if e.Time.UTC().Format("2006-01-02") >= cutoff {
-			kept = append(kept, e)
-		}
-	}
-	s.events = kept
-	s.mu.Unlock()
-	return removed
-}
-
-func (s *Store) Close() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var first error
-	for d, f := range s.files {
-		if err := f.Close(); err != nil && first == nil {
-			first = err
-		}
-		delete(s.files, d)
-	}
-	return first
-}
+func (m *Memory) Sync() error  { return nil }
+func (m *Memory) Close() error { return nil }

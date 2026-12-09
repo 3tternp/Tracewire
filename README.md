@@ -1,19 +1,74 @@
 # Tracewire
 
-A lightweight, single-binary SIEM: ingest logs, import offline logs, enrich with 300+ open OSINT
-sources, pull logs from SMB shares, detect threats, hunt through events. No database; the only
-third-party dependency is `go-smb2` for the native SMB client.
+A lightweight SIEM: ingest logs, import offline logs, enrich with 300+ open OSINT sources, pull logs
+from SMB shares, detect threats, hunt through events. One Go binary (only third-party dependency:
+`go-smb2`) on top of two ClickHouse databases, with Keycloak (on Postgres) for sign-in.
+
+## Architecture
+
+| Component | Holds |
+|-----------|-------|
+| **ClickHouse DB 1: `tracewire_logs`** | The log store: `events` only (MergeTree, daily partitions, TTL on ingestion time) |
+| **ClickHouse DB 2: `tracewire_platform`** | Everything else: alerts, detection rules, user profiles, API keys (hashed), audit log, ingest journal |
+| **Keycloak + Postgres** | Identity: users, passwords, MFA, roles. Postgres is used by Keycloak and nothing else |
+| **Tracewire** | HTTP API + UI, syslog, SMB/folder watchers, detection engine (sliding windows in memory), intel index (feed files on disk) |
+
+No JSONL files, no local data directory. Tracewire is an OIDC *resource server*: it validates Keycloak
+JWTs (signature via JWKS, `iss`, `exp`/`nbf`, `aud` or `azp` = client id, algorithm whitelist) and never sees passwords.
 
 ## Quick start
 
 ```bash
-go build -o tracewire ./cmd/tracewire
-TRACEWIRE_KEY=changeme ./tracewire -addr :8080 -syslog :5514
-# open http://localhost:8080 and paste the key into the header box
+cp .env.example .env            # change every password
+docker compose up -d --build
+# Keycloak admin console: http://localhost:8081 (realm "tracewire"): create users, grant realm roles
+# tracewire-viewer | tracewire-analyst | tracewire-admin. Then sign in at http://localhost:8080
 ```
 
-Flags: `-addr`, `-data` (event storage dir), `-rules` (rule dir), `-syslog` (UDP addr), `-retention-days`,
-`-intel` (feed directory), `-intel-sync 6h` (auto re-sync feeds).
+Without Docker, point it at any ClickHouse:
+
+```bash
+go build -o tracewire ./cmd/tracewire
+CLICKHOUSE_URL=http://localhost:8123 TRACEWIRE_KEY=changeme ./tracewire -addr :8080 -syslog :5514
+```
+
+With neither `KEYCLOAK_ISSUER` nor `TRACEWIRE_KEY` set the API starts open and logs a warning (dev only).
+
+### Configuration
+
+| Env / flag | Default | |
+|------------|---------|--|
+| `CLICKHOUSE_URL` / `-clickhouse` | `http://localhost:8123` | ClickHouse HTTP endpoint |
+| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | `default`, | credentials |
+| `TRACEWIRE_LOGS_DB` / `-logs-db` | `tracewire_logs` | log store database |
+| `TRACEWIRE_PLATFORM_DB` / `-platform-db` | `tracewire_platform` | users/platform database |
+| `-retention-days` | 30 | event TTL, counted from **ingestion** time (so importing old logs does not delete them instantly) |
+| `KEYCLOAK_ISSUER` | | exact token issuer, e.g. `https://sso.example.com/realms/tracewire` |
+| `KEYCLOAK_DISCOVERY_URL` | issuer | internal URL to fetch OIDC discovery/JWKS from, if different |
+| `KEYCLOAK_CLIENT_ID` | `tracewire` | public PKCE client the UI logs in with |
+| `TRACEWIRE_KEY` | | bootstrap admin API key |
+| `-rules` | `./rules.d` | seed rules, loaded into the platform DB only when it has none |
+
+Other flags: `-addr`, `-syslog`, `-intel`, `-intel-sync 6h`.
+
+### Roles
+
+| Role | Can |
+|------|-----|
+| `tracewire-viewer` | search, alerts, rules, intel lookups |
+| `tracewire-analyst` | viewer + ingest, import, change alert status, run API lookups |
+| `tracewire-admin` | analyst + edit rules, manage API keys, list users, read audit log, sync feeds |
+
+A Keycloak account without one of these roles gets `403`. Machine clients use API keys
+(`X-API-Key`; created by an admin at `POST /api/keys` with role `ingest|viewer|analyst|admin`; the secret is shown once and only its SHA-256 is stored).
+Every write (alert status, rule change, key create/revoke, import, feed sync, first login) lands in the audit log.
+
+### Deployment status
+
+Verified here: all Go tests; the store and platform against a real ClickHouse server; OIDC validation against a
+fake issuer (including forged/`alg:none`/foreign-client tokens); an end-to-end import, search, key and audit run.
+**Not run here** (no Docker in the dev sandbox): `docker-compose.yml`, the Keycloak realm import, and the browser login redirect
+against a real Keycloak. Expect to adjust the realm redirect URIs (`deploy/keycloak/tracewire-realm.json`) and `KEYCLOAK_PUBLIC_URL` for your host names.
 
 ## Ingest
 
@@ -28,11 +83,11 @@ logger -n 127.0.0.1 -P 5514 -d "Failed login for root"
 
 ## Offline log import
 
-Upload files from the **Import** tab (drag and drop), `POST /api/import`, or the CLI (stop the
-server first; the CLI writes straight into the data directory):
+Upload files from the **Import** tab (drag and drop), `POST /api/import`, or the CLI (writes straight
+into ClickHouse; same `CLICKHOUSE_*` settings as the server):
 
 ```bash
-tracewire import -data ./data auth.log access.log fw.cef cloudtrail.json.gz export.csv
+tracewire import auth.log access.log fw.cef cloudtrail.json.gz export.csv
 curl -XPOST 'localhost:8080/api/import?format=auto' -H 'X-API-Key: changeme' \
   -F file=@auth.log -F file=@siem-export.zip
 ```
@@ -85,11 +140,11 @@ share and is retried every 5 minutes:
 
 1. it parsed without error and produced at least one event (empty or unparseable files are never deleted),
 2. every byte was read and the size matched the directory listing (a file that grew mid-read is kept),
-3. the events were flushed to disk (`fsync`) and an audit record was written,
+3. the events were flushed to ClickHouse and a journal record was written there,
 4. it had not been modified for `-watch-min-age` (so half-copied files are skipped).
 
 Temp-looking names (`.part`, `.tmp`, `~$...`, dotfiles) and symlinks are ignored; paths cannot escape
-the share root. `data/ingest-journal.jsonl` records every file (name, size, SHA-256, event count,
+the share root. The `ingest_journal` table (platform DB, `GET /api/journal`) records every file (name, size, SHA-256, event count,
 formats, deleted or not), so a deleted source can still be accounted for. If a delete is refused
 (permissions), the file is ingested once and never again, even across restarts. Each event carries
 `import.file` and `import.origin` (the share). Use a share account with *read + delete* only on the
@@ -133,7 +188,7 @@ source=auth OR src_ip=10.0.0.9
 
 ## Detection rules
 
-JSON files in `rules.d/`. A rule is a hunt query plus an optional sliding-window threshold:
+Rules live in the platform DB (seeded from `rules.d/`, editable by admins via `PUT /api/rules/{id}`). A rule is a hunt query plus an optional sliding-window threshold:
 
 ```json
 {"id":"auth-bruteforce","name":"Repeated failed logins","severity":"high",
@@ -157,23 +212,29 @@ window. Without `threshold`, every match fires.
 | GET | `/api/alerts` | Alerts, newest first |
 | POST | `/api/alerts/{id}/status` | `open` / `ack` / `closed` |
 | GET | `/api/rules` | Loaded rules |
-| GET | `/healthz` | Liveness |
+| PUT/DELETE | `/api/rules/{id}` | admin: create/replace (validated) / delete a rule |
+| GET | `/api/me`, `/api/config` | caller identity / public login config |
+| GET/POST/DELETE | `/api/keys[/{id}]` | admin: API keys |
+| GET | `/api/users`, `/api/audit`, `/api/journal` | admin: users seen, audit log; ingest journal |
+| GET | `/healthz` | Liveness (checks ClickHouse) |
 
-All but `/healthz` need `X-API-Key` when `TRACEWIRE_KEY` is set.
+All but `/healthz` and `/api/config` need `Authorization: Bearer <Keycloak token>` or `X-API-Key` (unless the API is in open dev mode).
 
 ## Design
 
-- **Store:** append-only day-segmented JSONL, mirrored in memory; retention drops whole segments.
+- **Log store:** ClickHouse `events`; hunt queries compile to parameterised SQL (checked against the in-memory matcher by a differential test).
 - **Detection:** streaming evaluation on ingest, per-(rule, group) sliding windows.
-- **Import:** content-sniffing format detection, per-format parsers, batch time-sorted storage.
+- **Import:** content-sniffing format detection, per-format parsers, batched inserts.
 - **Intel:** embedded catalogue, per-feed TSV cache reloaded at start, in-memory index (exact + CIDR + parent domain).
-- **Alerts** persist to `data/alerts.jsonl` and survive restarts.
+- **Alerts** are persisted in the platform DB (ReplacingMergeTree) and reloaded at start.
 - **UI:** one embedded HTML file, no build step.
 
 ## Development
 
 ```bash
 go vet ./... && go test ./...
+# add the ClickHouse-backed tests:
+TRACEWIRE_TEST_CH=http://127.0.0.1:8123 go test ./internal/store ./internal/platform
 ```
 
 ## License

@@ -16,9 +16,12 @@ import (
 	"time"
 
 	"github.com/3tternp/tracewire/internal/api"
+	"github.com/3tternp/tracewire/internal/auth"
+	"github.com/3tternp/tracewire/internal/chdb"
 	"github.com/3tternp/tracewire/internal/importer"
 	"github.com/3tternp/tracewire/internal/ingest"
 	"github.com/3tternp/tracewire/internal/intel"
+	"github.com/3tternp/tracewire/internal/platform"
 	"github.com/3tternp/tracewire/internal/rules"
 	"github.com/3tternp/tracewire/internal/store"
 	"github.com/3tternp/tracewire/internal/watcher"
@@ -46,29 +49,16 @@ func main() {
 
 func serve() {
 	addr := flag.String("addr", ":8080", "HTTP listen address")
-	data := flag.String("data", "./data", "event storage directory")
-	rulesDir := flag.String("rules", "./rules.d", "directory of JSON rule files")
 	syslogAddr := flag.String("syslog", "", "UDP syslog listen address, e.g. :5514 (disabled if empty)")
-	keep := flag.Int("retention-days", 30, "days of events to keep")
 	intelDir := flag.String("intel", "./intel", "directory for synced threat-intel feeds")
 	syncEvery := flag.Duration("intel-sync", 0, "re-sync feeds on this interval, e.g. 6h (0 = manual only)")
+	bf := addBackendFlags(flag.CommandLine)
 	wf := addWatchFlags(flag.CommandLine)
 	flag.Parse()
 
-	st, err := store.Open(*data)
-	if err != nil {
-		log.Fatalf("open store: %v", err)
-	}
-	defer st.Close()
-
-	eng := rules.New()
-	if err := eng.LoadDir(*rulesDir); err != nil {
-		log.Fatalf("load rules: %v", err)
-	}
-	if err := eng.Persist(filepath.Join(*data, "alerts.jsonl")); err != nil {
-		log.Fatalf("alerts persistence: %v", err)
-	}
-	defer eng.ClosePersist()
+	be := bf.open()
+	defer be.Close()
+	st, eng := be.Logs, be.Eng
 	eng.OnAlert = func(a *rules.Alert) {
 		log.Printf("ALERT %s [%s] %s group=%q hits=%d", a.ID, a.Severity, a.Name, a.Group, a.Count)
 	}
@@ -85,12 +75,14 @@ func serve() {
 	}
 	sy := &intel.Syncer{Dir: *intelDir, Index: idx}
 
-	srv := &api.Server{Store: st, Engine: eng, Key: os.Getenv("TRACEWIRE_KEY"), UI: web.FS(), Catalog: cat, Index: idx, Syncer: sy}
-	if srv.Key == "" {
-		log.Println("WARNING: TRACEWIRE_KEY not set; API is unauthenticated")
+	srv := &api.Server{Store: st, Engine: eng, Platform: be.Plat, BootstrapKey: os.Getenv("TRACEWIRE_KEY"), UI: web.FS(), Catalog: cat, Index: idx, Syncer: sy}
+	srv.OIDC, srv.UIClientID = oidcFromEnv()
+	if srv.OIDC == nil && srv.BootstrapKey == "" {
+		srv.OpenDev = true
+		log.Println("WARNING: neither KEYCLOAK_ISSUER nor TRACEWIRE_KEY is set; the API is OPEN (dev mode). Do not expose this.")
 	}
 
-	for _, wcfg := range wf.build(srv, *data) {
+	for _, wcfg := range wf.build(srv, be.Plat) {
 		w, err := watcher.New(wcfg)
 		if err != nil {
 			log.Fatalf("watcher: %v", err)
@@ -136,24 +128,15 @@ func serve() {
 		}()
 	}
 
-	go func() {
-		for range time.Tick(6 * time.Hour) {
-			if n := st.Purge(*keep); n > 0 {
-				log.Printf("retention: removed %d segment(s)", n)
-			}
-		}
-	}()
-
-	log.Printf("tracewire listening on %s (%d events, %d rules)", *addr, st.Len(), len(eng.Rules()))
+	n, _ := st.Count(context.Background())
+	log.Printf("tracewire listening on %s (%d events, %d rules, auth: oidc=%v key=%v)", *addr, n, len(eng.Rules()), srv.OIDC != nil, srv.BootstrapKey != "")
 	log.Fatal((&http.Server{Addr: *addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}).ListenAndServe())
 }
 
-// cmdImport loads log files straight into the data directory (stop the server first,
-// or use POST /api/import against a running one).
+// cmdImport loads log files straight into ClickHouse (also possible against a running server via POST /api/import).
 func cmdImport(args []string) {
 	fs := flag.NewFlagSet("import", flag.ExitOnError)
-	data := fs.String("data", "./data", "event storage directory")
-	rulesDir := fs.String("rules", "./rules.d", "directory of JSON rule files")
+	bf := addBackendFlags(fs)
 	intelDir := fs.String("intel", "./intel", "synced threat-intel feeds (enrichment)")
 	format := fs.String("format", "auto", "one of: "+strings.Join(importer.Formats, ", "))
 	source := fs.String("source", "", "override the event source label")
@@ -165,22 +148,12 @@ func cmdImport(args []string) {
 		fmt.Fprintln(os.Stderr, "usage: tracewire import [flags] FILE...")
 		os.Exit(2)
 	}
-	st, err := store.Open(*data)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer st.Close()
-	eng := rules.New()
-	if err := eng.LoadDir(*rulesDir); err != nil {
-		log.Fatalf("load rules: %v", err)
-	}
-	if err := eng.Persist(filepath.Join(*data, "alerts.jsonl")); err != nil {
-		log.Fatalf("alerts persistence: %v", err)
-	}
-	defer eng.ClosePersist()
+	be := bf.open()
+	defer be.Close()
+	st, eng := be.Logs, be.Eng
 	idx := intel.NewIndex()
 	idx.LoadDir(*intelDir)
-	srv := &api.Server{Store: st, Engine: eng, Index: idx}
+	srv := &api.Server{Store: st, Engine: eng, Index: idx, Platform: be.Plat}
 	var batch []store.Event
 	flush := func() {
 		if err := srv.ProcessBatch(batch, !*noDetect); err != nil {
@@ -297,6 +270,104 @@ func cmdIntel(args []string) {
 	}
 }
 
+// ---- backends: ClickHouse (logs DB + platform DB) and Keycloak ----
+
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+type backendFlags struct {
+	chURL, chUser, logsDB, platDB *string
+	keep                          *int
+	rulesDir                      *string
+}
+
+func addBackendFlags(fs *flag.FlagSet) *backendFlags {
+	return &backendFlags{
+		chURL:    fs.String("clickhouse", env("CLICKHOUSE_URL", "http://localhost:8123"), "ClickHouse HTTP URL (env CLICKHOUSE_URL; password via CLICKHOUSE_PASSWORD)"),
+		chUser:   fs.String("clickhouse-user", env("CLICKHOUSE_USER", "default"), "ClickHouse user (env CLICKHOUSE_USER)"),
+		logsDB:   fs.String("logs-db", env("TRACEWIRE_LOGS_DB", "tracewire_logs"), "ClickHouse database for the log store"),
+		platDB:   fs.String("platform-db", env("TRACEWIRE_PLATFORM_DB", "tracewire_platform"), "ClickHouse database for users, alerts, rules, keys, audit"),
+		keep:     fs.Int("retention-days", 30, "days of events to keep (by ingestion time)"),
+		rulesDir: fs.String("rules", "./rules.d", "seed rules loaded into the platform DB when it has none"),
+	}
+}
+
+type backend struct {
+	Logs *store.ClickHouse
+	Plat *platform.Platform
+	Eng  *rules.Engine
+}
+
+func (b *backend) Close() {
+	if err := b.Logs.Close(); err != nil {
+		log.Printf("close log store: %v", err)
+	}
+	if err := b.Plat.Close(); err != nil {
+		log.Printf("close platform store: %v", err)
+	}
+}
+
+func (bf *backendFlags) open() *backend {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	cfg := chdb.Config{URL: *bf.chURL, User: *bf.chUser, Password: os.Getenv("CLICKHOUSE_PASSWORD")}
+	onErr := func(err error) { log.Printf("clickhouse: %v", err) }
+	logs, err := store.OpenClickHouse(ctx, chdb.New(cfg, *bf.logsDB), *bf.keep, onErr)
+	if err != nil {
+		log.Fatalf("log store (%s db %s): %v", *bf.chURL, *bf.logsDB, err)
+	}
+	plat, err := platform.Open(ctx, chdb.New(cfg, *bf.platDB), onErr)
+	if err != nil {
+		log.Fatalf("platform store (db %s): %v", *bf.platDB, err)
+	}
+	eng := rules.New()
+	has, err := plat.HasRules()
+	if err != nil {
+		log.Fatalf("platform rules: %v", err)
+	}
+	if !has {
+		if err := eng.LoadDir(*bf.rulesDir); err != nil {
+			log.Fatalf("seed rules: %v", err)
+		}
+		for _, r := range eng.Rules() {
+			if err := plat.SaveRule(r, "seed"); err != nil {
+				log.Fatalf("seed rules: %v", err)
+			}
+		}
+		log.Printf("seeded %d rules from %s", len(eng.Rules()), *bf.rulesDir)
+	} else {
+		rs, err := plat.ListRules()
+		if err != nil {
+			log.Fatalf("load rules: %v", err)
+		}
+		if err := eng.SetRules(rs); err != nil {
+			log.Fatalf("load rules: %v", err)
+		}
+	}
+	eng.OnSaveError = func(err error) { log.Printf("alert persistence: %v", err) }
+	if err := eng.UseStore(plat); err != nil {
+		log.Fatalf("load alerts: %v", err)
+	}
+	return &backend{Logs: logs, Plat: plat, Eng: eng}
+}
+
+func oidcFromEnv() (*auth.OIDC, string) {
+	iss := os.Getenv("KEYCLOAK_ISSUER")
+	if iss == "" {
+		return nil, ""
+	}
+	cid := env("KEYCLOAK_CLIENT_ID", "tracewire")
+	o, err := auth.New(auth.Config{Issuer: iss, DiscoveryBase: os.Getenv("KEYCLOAK_DISCOVERY_URL"), ClientID: cid})
+	if err != nil {
+		log.Fatalf("keycloak: %v", err)
+	}
+	return o, cid
+}
+
 // ---- SMB share / folder watching ----
 
 type multi []string
@@ -331,7 +402,7 @@ func addWatchFlags(fs *flag.FlagSet) *watchFlags {
 }
 
 // build turns the flags into watcher configs (one per share/dir).
-func (wf *watchFlags) build(srv *api.Server, dataDir string) []watcher.Config {
+func (wf *watchFlags) build(srv *api.Server, plat *platform.Platform) []watcher.Config {
 	var pats []string
 	for _, p := range strings.Split(*wf.patterns, ",") {
 		if p = strings.TrimSpace(p); p != "" {
@@ -342,9 +413,9 @@ func (wf *watchFlags) build(srv *api.Server, dataDir string) []watcher.Config {
 		return watcher.Config{
 			Label: label, Open: open, Interval: *wf.interval, MinAge: *wf.minAge, Delete: !*wf.keep,
 			Recursive: !*wf.norecurse, Patterns: pats, MaxBytes: int64(*wf.maxMB) << 20,
-			JournalPath: filepath.Join(dataDir, "ingest-journal.jsonl"),
-			Sync:        srv.Store.Sync,
-			Logf:        func(f string, a ...any) { log.Printf("[watch "+label+"] "+f, a...) },
+			Journal: plat.Journal(),
+			Sync:    srv.Store.Sync,
+			Logf:    func(f string, a ...any) { log.Printf("[watch "+label+"] "+f, a...) },
 			Ingest: func(name string, r io.Reader) ([]importer.Result, error) {
 				return srv.IngestFile(name, r, importer.Options{Origin: label}, !*wf.noDetect)
 			},
@@ -379,8 +450,7 @@ func (wf *watchFlags) build(srv *api.Server, dataDir string) []watcher.Config {
 // cmdDrain runs one scan of the configured shares/dirs and exits (cron-friendly).
 func cmdDrain(args []string) {
 	fs := flag.NewFlagSet("drain", flag.ExitOnError)
-	data := fs.String("data", "./data", "event storage directory")
-	rulesDir := fs.String("rules", "./rules.d", "directory of JSON rule files")
+	bf := addBackendFlags(fs)
 	intelDir := fs.String("intel", "./intel", "synced threat-intel feeds (enrichment)")
 	wf := addWatchFlags(fs)
 	fs.Parse(args)
@@ -388,24 +458,14 @@ func cmdDrain(args []string) {
 		fmt.Fprintln(os.Stderr, "usage: tracewire drain (-smb URL | -watch DIR)... [flags]")
 		os.Exit(2)
 	}
-	st, err := store.Open(*data)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer st.Close()
-	eng := rules.New()
-	if err := eng.LoadDir(*rulesDir); err != nil {
-		log.Fatalf("load rules: %v", err)
-	}
-	if err := eng.Persist(filepath.Join(*data, "alerts.jsonl")); err != nil {
-		log.Fatal(err)
-	}
-	defer eng.ClosePersist()
+	be := bf.open()
+	defer be.Close()
+	st, eng := be.Logs, be.Eng
 	idx := intel.NewIndex()
 	idx.LoadDir(*intelDir)
-	srv := &api.Server{Store: st, Engine: eng, Index: idx}
+	srv := &api.Server{Store: st, Engine: eng, Index: idx, Platform: be.Plat}
 	failed := 0
-	for _, cfg := range wf.build(srv, *data) {
+	for _, cfg := range wf.build(srv, be.Plat) {
 		cfg.MinAge = *wf.minAge
 		w, err := watcher.New(cfg)
 		if err != nil {

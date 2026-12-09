@@ -1,0 +1,66 @@
+# Tracewire stack: ClickHouse (log store DB + platform DB), Keycloak on Postgres, Tracewire.
+# NOT yet exercised end to end in CI: see README "Deployment status".
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set in .env}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes: [chdata:/var/lib/clickhouse]
+    ulimits: {nofile: {soft: 262144, hard: 262144}}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8123/ping"]
+      interval: 5s
+      retries: 20
+
+  postgres:            # Keycloak only: identity lives here, nothing else
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}
+      KC_HTTP_ENABLED: "true"          # terminate TLS in front of it in production
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./deploy/keycloak/tracewire-realm.json:/opt/keycloak/data/import/tracewire-realm.json:ro
+    ports: ["8081:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  tracewire:
+    build: .
+    environment:
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      TRACEWIRE_LOGS_DB: tracewire_logs
+      TRACEWIRE_PLATFORM_DB: tracewire_platform
+      # Tokens carry the PUBLIC issuer; Tracewire fetches keys over the internal address.
+      KEYCLOAK_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}/realms/tracewire
+      KEYCLOAK_DISCOVERY_URL: http://keycloak:8080/realms/tracewire
+      KEYCLOAK_CLIENT_ID: tracewire
+      TRACEWIRE_KEY: ${TRACEWIRE_KEY:-}
+    ports: ["8080:8080", "5514:5514/udp"]
+    volumes: [intel:/var/lib/tracewire/intel]
+    depends_on:
+      clickhouse: {condition: service_healthy}
+      keycloak: {condition: service_started}
+
+volumes: {chdata: {}, pgdata: {}, intel: {}}

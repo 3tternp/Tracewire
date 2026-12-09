@@ -12,15 +12,12 @@
 package watcher
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path"
 	"strings"
 	"sync"
@@ -29,24 +26,32 @@ import (
 	"github.com/3tternp/tracewire/internal/importer"
 )
 
+// Journal is the audit trail of ingested files. Append must be durable on return: it is
+// written before a source file is deleted. Load returns prior entries at startup so a
+// file whose delete failed is never ingested twice.
+type Journal interface {
+	Append(JournalEntry) error
+	Load() ([]JournalEntry, error)
+}
+
 // IngestFunc parses and stores one file's content.
 type IngestFunc func(name string, r io.Reader) ([]importer.Result, error)
 
 type Config struct {
-	Label       string             // human-readable name used in logs
-	Open        func() (FS, error) // called per scan so dropped connections self-heal
-	Ingest      IngestFunc
-	Sync        func() error // make stored events durable before deleting sources
-	Interval    time.Duration
-	MinAge      time.Duration
-	Delete      bool
-	Recursive   bool
-	Patterns    []string // globs on the base name; empty = everything not temp-like
-	MaxBytes    int64
-	Retry       time.Duration
-	JournalPath string
-	Logf        func(format string, args ...any)
-	Now         func() time.Time
+	Label     string             // human-readable name used in logs
+	Open      func() (FS, error) // called per scan so dropped connections self-heal
+	Ingest    IngestFunc
+	Sync      func() error // make stored events durable before deleting sources
+	Interval  time.Duration
+	MinAge    time.Duration
+	Delete    bool
+	Recursive bool
+	Patterns  []string // globs on the base name; empty = everything not temp-like
+	MaxBytes  int64
+	Retry     time.Duration
+	Journal   Journal // audit trail + duplicate guard; nil disables
+	Logf      func(format string, args ...any)
+	Now       func() time.Time
 }
 
 // JournalEntry is one audit record, written before any deletion.
@@ -110,7 +115,7 @@ func New(cfg Config) (*Watcher, error) {
 	}
 	w := &Watcher{cfg: cfg, done: map[string]bool{}, failed: map[string]time.Time{}}
 	w.st.DeleteOn = cfg.Delete
-	if cfg.JournalPath != "" {
+	if cfg.Journal != nil {
 		w.loadJournal()
 	}
 	return w, nil
@@ -121,35 +126,23 @@ func key(name string, size int64, mt time.Time) string {
 }
 
 func (w *Watcher) loadJournal() {
-	f, err := os.Open(w.cfg.JournalPath)
+	entries, err := w.cfg.Journal.Load()
 	if err != nil {
+		w.cfg.Logf("journal load: %v", err)
 		return
 	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1<<20), 4<<20)
-	for sc.Scan() {
-		var e JournalEntry
-		if json.Unmarshal(sc.Bytes(), &e) == nil && !e.Deleted {
+	for _, e := range entries {
+		if !e.Deleted {
 			w.done[key(e.File, e.Size, e.MTime)] = true
 		}
 	}
 }
 
 func (w *Watcher) journal(e JournalEntry) error {
-	if w.cfg.JournalPath == "" {
+	if w.cfg.Journal == nil {
 		return nil
 	}
-	f, err := os.OpenFile(w.cfg.JournalPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	b, _ := json.Marshal(e)
-	if _, err := f.Write(append(b, '\n')); err != nil {
-		return err
-	}
-	return f.Sync()
+	return w.cfg.Journal.Append(e)
 }
 
 // Status returns a copy of the current counters.

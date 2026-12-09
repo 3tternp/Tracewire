@@ -114,6 +114,35 @@ func (c cond) match(e *store.Event) bool {
 	return false
 }
 
+// SQL renders the query as a ClickHouse boolean expression with bound parameters.
+// Semantics mirror Match: "=" exact, "~" case-insensitive substring; a missing map key
+// reads as the empty string, so "!=" matches events that lack the field.
+func (q *Query) SQL(b *store.SQLBuilder) string {
+	if len(q.groups) == 0 {
+		return "1"
+	}
+	ors := make([]string, 0, len(q.groups))
+	for _, g := range q.groups {
+		ands := make([]string, 0, len(g))
+		for _, c := range g {
+			col := b.Col(c.field)
+			v := b.Param(c.val)
+			switch c.op {
+			case "=":
+				ands = append(ands, col+" = "+v)
+			case "!=":
+				ands = append(ands, col+" != "+v)
+			case "~":
+				ands = append(ands, "positionCaseInsensitiveUTF8("+col+", "+v+") > 0")
+			case "!~":
+				ands = append(ands, "positionCaseInsensitiveUTF8("+col+", "+v+") = 0")
+			}
+		}
+		ors = append(ors, "("+strings.Join(ands, " AND ")+")")
+	}
+	return strings.Join(ors, " OR ")
+}
+
 // Match reports whether e satisfies the query.
 func (q *Query) Match(e *store.Event) bool {
 	if len(q.groups) == 0 {

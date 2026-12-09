@@ -17,7 +17,7 @@ import (
 
 type rig struct {
 	dir     string
-	store   *store.Store
+	store   *store.Memory
 	events  int
 	synced  int
 	journal string
@@ -25,7 +25,7 @@ type rig struct {
 }
 
 func newRig(t *testing.T) *rig {
-	st, _ := store.Open(t.TempDir())
+	st := store.NewMemory()
 	r := &rig{dir: t.TempDir(), store: st, journal: filepath.Join(t.TempDir(), "j.jsonl")}
 	r.ingest = func(name string, rd io.Reader) ([]importer.Result, error) {
 		res := importer.File(name, rd, importer.Options{Origin: "test"}, func(e store.Event) {
@@ -41,8 +41,8 @@ func (r *rig) watcher(t *testing.T, mut func(*Config)) *Watcher {
 	cfg := Config{
 		Open:   func() (FS, error) { return NewLocal(r.dir) },
 		Ingest: func(n string, rd io.Reader) ([]importer.Result, error) { return r.ingest(n, rd) },
-		Sync:   func() error { r.synced++; return r.store.Sync() },
-		Delete: true, Recursive: true, JournalPath: r.journal, Retry: time.Hour,
+		Sync:   func() error { r.synced++; return nil },
+		Delete: true, Recursive: true, Journal: FileJournal(r.journal), Retry: time.Hour,
 	}
 	if mut != nil {
 		mut(&cfg)
@@ -90,8 +90,8 @@ func TestIngestThenDelete(t *testing.T) {
 	if !strings.Contains(string(j), `"sha256"`) || !strings.Contains(string(j), `"deleted":true`) || !strings.Contains(string(j), "sub/dir/auth.log") {
 		t.Errorf("journal: %s", j)
 	}
-	var ev *store.Event
-	r.store.Scan(func(e *store.Event) bool { ev = e; return false })
+	got, _ := r.store.Search(context.Background(), store.Filter{Limit: 1})
+	ev := got[0]
 	if ev.Fields["import.origin"] != "test" || ev.Fields["import.file"] != "sub/dir/auth.log" {
 		t.Errorf("provenance: %+v", ev.Fields)
 	}

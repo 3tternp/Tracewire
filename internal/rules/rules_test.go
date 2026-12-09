@@ -50,20 +50,44 @@ func TestSimpleRuleAndStatus(t *testing.T) {
 	}
 }
 
-func TestPersistAcrossRestart(t *testing.T) {
-	path := t.TempDir() + "/alerts.jsonl"
+type memAlerts struct {
+	saved map[string]Alert
+	order []string
+}
+
+func (m *memAlerts) Save(a *Alert) error {
+	if m.saved == nil {
+		m.saved = map[string]Alert{}
+	}
+	if _, ok := m.saved[a.ID]; !ok {
+		m.order = append(m.order, a.ID)
+	}
+	m.saved[a.ID] = *a
+	return nil
+}
+
+func (m *memAlerts) Load() ([]*Alert, error) {
+	var out []*Alert
+	for _, id := range m.order {
+		a := m.saved[id]
+		out = append(out, &a)
+	}
+	return out, nil
+}
+
+func TestAlertStoreAcrossRestart(t *testing.T) {
+	st := &memAlerts{}
 	e := New()
-	if err := e.Persist(path); err != nil {
+	if err := e.UseStore(st); err != nil {
 		t.Fatal(err)
 	}
 	_ = e.SetRules([]*Rule{{ID: "s", Name: "n", Query: "host=a"}})
 	a := e.Evaluate(&store.Event{ID: 1, Time: time.Now(), Host: "a"})
 	e.Evaluate(&store.Event{ID: 2, Time: time.Now(), Host: "a"})
 	e.SetStatus(a[0].ID, "closed")
-	e.ClosePersist()
 
 	e2 := New()
-	if err := e2.Persist(path); err != nil {
+	if err := e2.UseStore(st); err != nil {
 		t.Fatal(err)
 	}
 	_ = e2.SetRules([]*Rule{{ID: "s", Name: "n", Query: "host=a"}})
@@ -73,5 +97,29 @@ func TestPersistAcrossRestart(t *testing.T) {
 	}
 	if n := e2.Evaluate(&store.Event{ID: 3, Time: time.Now(), Host: "a"}); n[0].ID != "A-00003" {
 		t.Errorf("sequence not restored: %s", n[0].ID)
+	}
+}
+
+func TestRuleCRUDAndDisable(t *testing.T) {
+	e := New()
+	_ = e.SetRules([]*Rule{{ID: "a", Query: "host=a"}})
+	if err := e.SetRule(&Rule{ID: "b", Query: "host=b"}); err != nil || len(e.Rules()) != 2 {
+		t.Fatal("add failed")
+	}
+	if err := e.SetRule(&Rule{ID: "a", Query: "host=zzz"}); err != nil || len(e.Rules()) != 2 {
+		t.Fatal("replace failed")
+	}
+	if err := e.SetRule(&Rule{ID: "c", Query: "bad AND"}); err == nil {
+		t.Fatal("invalid rule accepted")
+	}
+	if n := len(e.Evaluate(&store.Event{ID: 1, Time: time.Now(), Host: "b"})); n != 1 {
+		t.Fatalf("fired %d", n)
+	}
+	_ = e.SetRule(&Rule{ID: "b", Query: "host=b", Disabled: true})
+	if n := len(e.Evaluate(&store.Event{ID: 2, Time: time.Now(), Host: "b"})); n != 0 {
+		t.Fatal("disabled rule fired")
+	}
+	if !e.DeleteRule("b") || e.DeleteRule("nope") || len(e.Rules()) != 1 {
+		t.Fatal("delete")
 	}
 }
