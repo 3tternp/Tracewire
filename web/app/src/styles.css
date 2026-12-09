@@ -62,3 +62,4 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.tile{padding:10px 14px}.tile .stat-big{font-size:28px;padding:4px 0;word-break:break-word}.stat-big.bad{color:var(--crit)}
 .verdict{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ffffff12}.verdict.listed{background:var(--crit);color:#1a0505}
 tr.click{cursor:pointer}.c4{grid-column:span 4}.c6{grid-column:span 6}
+.verdict{white-space:nowrap}
