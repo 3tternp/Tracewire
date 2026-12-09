@@ -324,8 +324,17 @@ func (pl *Plan) Run(ctx context.Context, st store.Store) (*Result, error) {
 }
 
 func (pl *Plan) runEvents(ctx context.Context, st store.Store, f store.Filter) (*Result, error) {
-	limit := MaxScan
-	if pl.hasTake && len(pl.order) == 0 && pl.take < limit {
+	// With an order by, sorting and the take limit happen in the store, so they are exact over
+	// every matching event. Without one, the newest events are returned.
+	capRows := MaxScan
+	if len(pl.order) > 0 {
+		capRows = MaxRows
+		for _, k := range pl.order {
+			f.Order = append(f.Order, store.Sort{Field: canon(k.col), Desc: k.desc})
+		}
+	}
+	limit := capRows
+	if pl.hasTake && pl.take < limit {
 		limit = pl.take
 	}
 	if limit == 0 {
@@ -346,9 +355,8 @@ func (pl *Plan) runEvents(ctx context.Context, st store.Store, f store.Filter) (
 		}
 		rows[i] = m
 	}
-	cols := pl.columns()
-	truncated := len(evs) == limit && limit == MaxScan
-	return finish(pl, &Result{Columns: cols, Rows: rows, Mode: "events", Truncated: truncated}), nil
+	truncated := len(evs) == capRows && limit == capRows // cut by the cap, not by the query's own take
+	return finish(pl, &Result{Columns: pl.columns(), Rows: rows, Mode: "events", Truncated: truncated}), nil
 }
 
 func (pl *Plan) columns() []string {
@@ -365,8 +373,29 @@ func (pl *Plan) columns() []string {
 func (pl *Plan) runAggregate(ctx context.Context, st store.Store, f store.Filter) (*Result, error) {
 	s := pl.summ
 	spec := store.AggSpec{By: s.by, BinSec: s.binSec, Fn: s.fn, Field: s.field, Limit: 10000}
-	if s.distinct {
-		spec.Limit = 10000
+	// A single order-by key and/or take is applied by the store, so the top N is exact across
+	// all groups rather than among the first 10,000.
+	keys := []string{}
+	if s.binSec > 0 {
+		keys = append(keys, s.binName)
+	}
+	keys = append(keys, s.by...)
+	pushed := false
+	if len(pl.order) == 1 {
+		o, c := pl.order[0], canon(pl.order[0].col)
+		if c == s.name && !s.distinct {
+			spec.OrderBy, spec.Desc, pushed = "value", o.desc, true
+		} else {
+			for i, k := range keys {
+				if k == c {
+					spec.OrderBy, spec.KeyIdx, spec.Desc, pushed = "key", i, o.desc, true
+					break
+				}
+			}
+		}
+	}
+	if pl.hasTake && (pushed || len(pl.order) == 0) && pl.take < spec.Limit {
+		spec.Limit = pl.take
 	}
 	rows, err := st.Aggregate(ctx, f, spec)
 	if err != nil {
@@ -391,7 +420,7 @@ func (pl *Plan) runAggregate(ctx context.Context, st store.Store, f store.Filter
 		}
 		out[i] = m
 	}
-	res := &Result{Columns: cols, Rows: out, Mode: "aggregate", Truncated: len(rows) == 10000}
+	res := &Result{Columns: cols, Rows: out, Mode: "aggregate", Truncated: len(rows) == 10000 && spec.Limit == 10000}
 	return finish(pl, res), nil
 }
 

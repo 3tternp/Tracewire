@@ -97,10 +97,11 @@ events
 
 Operators: `== != =~ !~ contains !contains has startswith endswith in !in in~ has_any matches regex < <= > >=`,
 combined with `and`, `or`, `not`, parentheses. Fields `timestamp`, `computer`, `message`, `severity` are aliases for
-`time`, `host`, `msg`, `level`. `has` is a case-insensitive substring match (not token-based). `where` stages compile to
-parameterised ClickHouse SQL; `summarize` runs as a ClickHouse `GROUP BY`. Anything after it, and `project`/`order`/`take` on
-raw events, works on at most the newest 10,000 matching events (the result says when it is truncated). `where` must come
-before `summarize`/`project`/`order`/`take`.
+`time`, `host`, `msg`, `level`. `has` matches a whole token, case-insensitively (`msg has "fail"` does not match
+"failed"; use `contains` for substrings). `where`, `order by`, `take`/`top` and `summarize` (including ordering and limiting of
+its groups) all run inside ClickHouse, so they are exact however many events match. An un-ordered event query returns the
+newest events up to 10,000 for `project`; displayed rows are capped at 5,000 and the result says when it is truncated.
+`where` must come before `summarize`/`project`/`order`/`take`.
 
 ### Correlation rules
 

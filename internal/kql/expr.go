@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/3tternp/tracewire/internal/store"
@@ -56,6 +57,24 @@ func (o orExpr) sql(b *store.SQLBuilder) string {
 func (n notExpr) match(e *store.Event) bool      { return !n.x.match(e) }
 func (n notExpr) sql(b *store.SQLBuilder) string { return "NOT (" + n.x.sql(b) + ")" }
 
+// tokenPattern is the RE2 pattern for `has`: the term as a whole token,
+// case-insensitive, bounded by start/end or any non-letter/digit rune.
+// The same pattern runs in ClickHouse (match) and in memory (regexp).
+func tokenPattern(v string) string {
+	return `(?i)(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(v) + `(?:$|[^\p{L}\p{N}])`
+}
+
+var tokenCache sync.Map
+
+func tokenRE(v string) *regexp.Regexp {
+	if r, ok := tokenCache.Load(v); ok {
+		return r.(*regexp.Regexp)
+	}
+	r := regexp.MustCompile(tokenPattern(v))
+	tokenCache.Store(v, r)
+	return r
+}
+
 // cmp is "field op value(s)".
 type cmp struct {
 	field string
@@ -103,10 +122,14 @@ func (c *cmp) match(e *store.Event) bool {
 		return strings.EqualFold(v, c.vals[0])
 	case "!~":
 		return !strings.EqualFold(v, c.vals[0])
-	case "contains", "has":
+	case "contains":
 		return strings.Contains(lv, strings.ToLower(c.vals[0]))
-	case "!contains", "!has":
+	case "!contains":
 		return !strings.Contains(lv, strings.ToLower(c.vals[0]))
+	case "has":
+		return tokenRE(c.vals[0]).MatchString(v)
+	case "!has":
+		return !tokenRE(c.vals[0]).MatchString(v)
 	case "startswith":
 		return strings.HasPrefix(lv, strings.ToLower(c.vals[0]))
 	case "endswith":
@@ -118,7 +141,7 @@ func (c *cmp) match(e *store.Event) bool {
 	case "in~":
 		return any(func(x string) bool { return strings.EqualFold(v, x) })
 	case "has_any":
-		return any(func(x string) bool { return strings.Contains(lv, strings.ToLower(x)) })
+		return any(func(x string) bool { return tokenRE(x).MatchString(v) })
 	case "matches":
 		return c.re.MatchString(v)
 	case ">", ">=", "<", "<=":
@@ -168,10 +191,14 @@ func (c *cmp) sql(b *store.SQLBuilder) string {
 		return "lowerUTF8(" + x + ") = lowerUTF8(" + p(0) + ")"
 	case "!~":
 		return "lowerUTF8(" + x + ") != lowerUTF8(" + p(0) + ")"
-	case "contains", "has":
+	case "contains":
 		return "positionCaseInsensitiveUTF8(" + x + ", " + p(0) + ") > 0"
-	case "!contains", "!has":
+	case "!contains":
 		return "positionCaseInsensitiveUTF8(" + x + ", " + p(0) + ") = 0"
+	case "has":
+		return "match(" + x + ", " + b.Param(tokenPattern(c.vals[0])) + ")"
+	case "!has":
+		return "NOT match(" + x + ", " + b.Param(tokenPattern(c.vals[0])) + ")"
 	case "startswith":
 		return "startsWith(lowerUTF8(" + x + "), lowerUTF8(" + p(0) + "))"
 	case "endswith":
@@ -185,7 +212,7 @@ func (c *cmp) sql(b *store.SQLBuilder) string {
 	case "has_any":
 		parts := make([]string, len(c.vals))
 		for i := range c.vals {
-			parts[i] = "positionCaseInsensitiveUTF8(" + x + ", " + p(i) + ") > 0"
+			parts[i] = "match(" + x + ", " + b.Param(tokenPattern(c.vals[i])) + ")"
 		}
 		return "(" + strings.Join(parts, " OR ") + ")"
 	case "matches":

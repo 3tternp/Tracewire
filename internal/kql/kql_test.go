@@ -2,6 +2,7 @@ package kql
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -53,7 +54,13 @@ func TestPipelines(t *testing.T) {
 		{`events | where level in ("error","crit") and msg contains "failed"`, 2, nil},
 		{`events | where not (host == "web-1")`, 2, nil},
 		{`events | where msg has_any ("powershell","nothing")`, 1, nil},
+		{`events | where msg has "fail"`, 0, nil},
+		{`events | where msg has "Failed"`, 2, nil},
+		{`events | where msg has "enc"`, 1, nil},
+		{`events | where msg !has "failed"`, 3, nil},
 		{`events | where status > 400 and status < 500`, 3, nil},
+		{`events | order by status desc | take 2`, 2, nil},
+		{`events | order by host desc, time asc | take 5`, 5, nil},
 		{`events | where msg matches regex "^GET /\\w+ \\d+$"`, 1, nil},
 		{`events | where host startswith "web" and msg endswith "bob"`, 1, nil},
 		{`events | where host =~ "WEB-2"`, 1, nil},
@@ -122,5 +129,27 @@ func TestParseErrors(t *testing.T) {
 		if _, err := Parse(q, now); err == nil {
 			t.Errorf("expected an error for %q", q)
 		}
+	}
+}
+
+// order by / top are evaluated by the store, so they are exact even when
+// far more than MaxScan events match.
+func TestOrderBeyondScanCap(t *testing.T) {
+	m := store.NewMemory()
+	var evs []store.Event
+	for i := 0; i < MaxScan+2500; i++ {
+		evs = append(evs, store.Event{Time: now.Add(-time.Duration(i) * time.Second), Source: "s", Host: "h", Msg: "m",
+			Fields: map[string]string{"n": fmt.Sprint(i)}})
+	}
+	if _, err := m.AppendBatch(evs); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, m, `events | order by n desc | take 1`)
+	if len(r.Rows) != 1 || r.Rows[0]["n"] != fmt.Sprint(MaxScan+2499) {
+		t.Fatalf("want n=%d, got %v", MaxScan+2499, r.Rows)
+	}
+	r = run(t, m, `events | order by time asc | take 1`)
+	if r.Rows[0]["n"] != fmt.Sprint(MaxScan+2499) {
+		t.Fatalf("oldest event missing: %v", r.Rows)
 	}
 }

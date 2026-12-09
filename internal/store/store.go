@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -73,6 +74,15 @@ type Filter struct {
 	Query Query
 	Since time.Time
 	Limit int
+	// Order sorts by these fields (any of source/host/level/msg/time or a free-form key) before
+	// Limit is applied; empty means newest first. Numeric values sort numerically and before text.
+	Order []Sort
+}
+
+// Sort is one ORDER BY key.
+type Sort struct {
+	Field string
+	Desc  bool
 }
 
 // Store is the event log.
@@ -141,6 +151,29 @@ func (m *Memory) Search(_ context.Context, f Filter) ([]*Event, error) {
 	if limit <= 0 {
 		limit = 100
 	}
+	if len(f.Order) > 0 {
+		var all []*Event
+		for _, e := range m.events {
+			if (f.Since.IsZero() || !e.Time.Before(f.Since)) && (f.Query == nil || f.Query.Match(e)) {
+				all = append(all, e)
+			}
+		}
+		sort.SliceStable(all, func(i, j int) bool { // m.events is oldest-first, so reverse for the newest-first tie-break
+			for _, k := range f.Order {
+				if c, kind := compareField(all[i], all[j], k.Field); c != 0 {
+					if k.Desc && !kind { // numbers-before-text holds in both directions
+						return c > 0
+					}
+					return c < 0
+				}
+			}
+			return all[i].Time.After(all[j].Time) || all[i].Time.Equal(all[j].Time) && all[i].ID > all[j].ID
+		})
+		if len(all) > limit {
+			all = all[:limit]
+		}
+		return all, nil
+	}
 	out := []*Event{}
 	for i := len(m.events) - 1; i >= 0 && len(out) < limit; i-- {
 		e := m.events[i]
@@ -162,3 +195,34 @@ func (m *Memory) Count(context.Context) (int64, error) {
 
 func (m *Memory) Sync() error  { return nil }
 func (m *Memory) Close() error { return nil }
+
+// compareField orders two events by one field: time by instant; others numerically when
+// both parse as numbers, with numbers before non-numbers, then as text.
+func compareField(a, b *Event, field string) (cmp int, kindOnly bool) {
+	if field == "time" {
+		switch {
+		case a.Time.Before(b.Time):
+			return -1, false
+		case a.Time.After(b.Time):
+			return 1, false
+		}
+		return 0, false
+	}
+	x, y := a.Get(field), b.Get(field)
+	xf, xok := num(x)
+	yf, yok := num(y)
+	switch {
+	case xok && yok:
+		if xf < yf {
+			return -1, false
+		} else if xf > yf {
+			return 1, false
+		}
+		return 0, false
+	case xok:
+		return -1, true
+	case yok:
+		return 1, true
+	}
+	return strings.Compare(x, y), false
+}

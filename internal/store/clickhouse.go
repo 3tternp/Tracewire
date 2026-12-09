@@ -104,6 +104,26 @@ func (s *ClickHouse) AppendBatch(batch []Event) ([]*Event, error) {
 	return out, nil
 }
 
+// orderBy renders the ORDER BY list. Free-form fields sort numerically when numeric (numbers
+// before text), matching Memory; ties fall back to newest first.
+func orderBy(o []Sort, b *SQLBuilder) string {
+	var parts []string
+	for _, k := range o {
+		dir := "ASC"
+		if k.Desc {
+			dir = "DESC"
+		}
+		switch k.Field {
+		case "time", "source", "host", "level", "msg":
+			parts = append(parts, k.Field+" "+dir)
+		default:
+			c := b.Col(k.Field)
+			parts = append(parts, "toFloat64OrNull("+c+") "+dir+" NULLS LAST", c+" "+dir)
+		}
+	}
+	return strings.Join(append(parts, "time DESC", "id DESC"), ", ")
+}
+
 // whereOf renders a Filter as a list of ANDed conditions.
 func whereOf(f Filter, b *SQLBuilder) []string {
 	where := []string{"1"}
@@ -124,7 +144,7 @@ func (s *ClickHouse) Search(ctx context.Context, f Filter) ([]*Event, error) {
 		limit = 100
 	}
 	sql := "SELECT id, time, source, host, level, msg, fields FROM events WHERE " + strings.Join(where, " AND ") +
-		fmt.Sprintf(" ORDER BY time DESC, id DESC LIMIT %d", limit)
+		" ORDER BY " + orderBy(f.Order, b) + fmt.Sprintf(" LIMIT %d", limit)
 	out := []*Event{}
 	err := s.c.Query(ctx, sql, b.Params, func(raw json.RawMessage) error {
 		var r chRow

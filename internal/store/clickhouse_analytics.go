@@ -36,11 +36,24 @@ func (s *ClickHouse) Aggregate(ctx context.Context, f Filter, a AggSpec) ([]AggR
 	if len(group) > 0 {
 		q += " GROUP BY " + strings.Join(group, ", ")
 	}
-	switch {
-	case a.BinSec > 0:
-		q += " ORDER BY k0 ASC"
-	case len(group) > 0:
-		q += " ORDER BY v DESC, " + strings.Join(group, ", ")
+	if len(group) > 0 {
+		dir := "ASC"
+		if a.Desc {
+			dir = "DESC"
+		}
+		var ord []string
+		switch {
+		case a.OrderBy == "value":
+			ord = append(ord, "v "+dir)
+		case a.OrderBy == "key" && a.KeyIdx >= 0 && a.KeyIdx < len(group):
+			k := group[a.KeyIdx]
+			ord = append(ord, "toFloat64OrNull("+k+") "+dir+" NULLS LAST", k+" "+dir)
+		case a.OrderBy == "" && a.BinSec > 0:
+			ord = append(ord, "k0 ASC")
+		}
+		ord = append(ord, "v DESC")
+		ord = append(ord, group...)
+		q += " ORDER BY " + strings.Join(ord, ", ")
 	}
 	q += fmt.Sprintf(" LIMIT %d", a.limit())
 	rows := []AggRow{}

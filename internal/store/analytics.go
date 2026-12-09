@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -15,6 +16,11 @@ type AggSpec struct {
 	Fn     string   // count (default) | dcount | sum | avg | min | max
 	Field  string   // field for dcount/sum/avg/min/max
 	Limit  int      // max rows (default 100, max 10000)
+	// OrderBy picks the primary sort: "" (time buckets ascending, otherwise value descending),
+	// "value", or "key" (the key at KeyIdx; numbers before text). Ties: value descending, then keys.
+	OrderBy string
+	KeyIdx  int
+	Desc    bool
 }
 
 // AggRow is one result group. Keys holds the bucket (RFC3339, UTC) when BinSec>0, then the By values.
@@ -176,16 +182,30 @@ func (m *Memory) Aggregate(_ context.Context, f Filter, a AggSpec) ([]AggRow, er
 		}
 		rows = append(rows, AggRow{g.keys, v})
 	}
-	if a.BinSec > 0 {
-		sort.SliceStable(rows, func(i, j int) bool { return rows[i].Keys[0] < rows[j].Keys[0] })
-	} else {
-		sort.SliceStable(rows, func(i, j int) bool {
-			if rows[i].Value != rows[j].Value {
-				return rows[i].Value > rows[j].Value
+	sort.SliceStable(rows, func(i, j int) bool {
+		x, y := rows[i], rows[j]
+		switch {
+		case a.OrderBy == "value":
+			if x.Value != y.Value {
+				return (x.Value < y.Value) != a.Desc
 			}
-			return less(rows[i].Keys, rows[j].Keys)
-		})
-	}
+		case a.OrderBy == "key" && a.KeyIdx < len(x.Keys):
+			if c, kind := compareStrings(x.Keys[a.KeyIdx], y.Keys[a.KeyIdx]); c != 0 {
+				if a.Desc && !kind {
+					return c > 0
+				}
+				return c < 0
+			}
+		case a.OrderBy == "" && a.BinSec > 0:
+			if x.Keys[0] != y.Keys[0] {
+				return x.Keys[0] < y.Keys[0]
+			}
+		}
+		if x.Value != y.Value {
+			return x.Value > y.Value
+		}
+		return less(x.Keys, y.Keys)
+	})
 	if len(rows) > a.limit() {
 		rows = rows[:a.limit()]
 	}
@@ -222,4 +242,24 @@ func (m *Memory) FieldNames(_ context.Context, f Filter, limit int) ([]FieldCoun
 		out = out[:limit]
 	}
 	return out, nil
+}
+
+// compareStrings orders numerically when both parse as numbers, numbers before text, else as text.
+func compareStrings(x, y string) (cmp int, kindOnly bool) {
+	xf, xok := num(x)
+	yf, yok := num(y)
+	switch {
+	case xok && yok:
+		if xf < yf {
+			return -1, false
+		} else if xf > yf {
+			return 1, false
+		}
+		return 0, false
+	case xok:
+		return -1, true
+	case yok:
+		return 1, true
+	}
+	return strings.Compare(x, y), false
 }
