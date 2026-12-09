@@ -1,4 +1,5 @@
-# Tracewire
+<p align="center"><img src="docs/logo.svg" width="72" alt="Tracewire logo"></p>
+<h1 align="center">Tracewire</h1>
 
 A lightweight SIEM: ingest logs, import offline logs, enrich with 300+ open OSINT sources, pull logs
 from SMB shares, detect threats, hunt through events. One Go binary (only third-party dependency:
@@ -79,16 +80,31 @@ and give them a `tracewire-*` role. Adjust the realm redirect URIs (`deploy/keyc
 
 | Area | What you get |
 |------|--------------|
-| **Event Explorer** | Hunt-language search, a time histogram, field facets (click a value to filter), per-event field view, one-click OCSF view, live mode |
-| **KQL** | Kusto-style queries (`where`, `project`, `order by`, `take`, `top`, `summarize`, `count`, `distinct`, `bin(time, 5m)`), saved/shared queries, built-in samples |
-| **Correlation** | Multi-step rules: "3+ failed logins, then a success, from the same `src_ip`, within 5 minutes" |
-| **Dashboards** | Widgets are KQL queries shown as stat, bar, pie, time series or table; templates; private or shared; auto-refresh |
-| **OCSF parser** | Raw syslog / CEF / Windows event JSON / journald / generic JSON, or a stored event, mapped to OCSF classes with observables |
-| **Teams** | Teams and membership (admin), alongside Keycloak-managed identity |
-| **Threat intel** | 300+ OSINT sources: feeds matched offline, live API lookups, pivot links |
-| **Ingestion** | JSON/NDJSON, syslog UDP, offline file import (11 formats), SMB share / folder watching with delete-after-ingest |
+| <img src="docs/icons/explorer.svg" width="20" alt=""> **Event Explorer** | Hunt-language search, a time histogram, field facets (click a value to filter), per-event field view, one-click OCSF view, live mode |
+| <img src="docs/icons/kql.svg" width="20" alt=""> **KQL** | Kusto-style queries (`where`, `project`, `order by`, `take`, `top`, `summarize`, `count`, `distinct`, `bin(time, 5m)`), saved/shared queries, built-in samples |
+| <img src="docs/icons/rules.svg" width="20" alt=""> **Correlation** | Multi-step rules: "3+ failed logins, then a success, from the same `src_ip`, within 5 minutes" |
+| <img src="docs/icons/dashboards.svg" width="20" alt=""> **Dashboards** | Widgets are KQL queries shown as stat, bar, pie, time series or table; templates; private or shared; auto-refresh |
+| <img src="docs/icons/ocsf.svg" width="20" alt=""> **OCSF parser** | Raw syslog / CEF / Windows event JSON / journald / generic JSON, or a stored event, mapped to OCSF classes with observables |
+| <img src="docs/icons/admin.svg" width="20" alt=""> **Teams** | Teams and membership (admin), alongside Keycloak-managed identity |
+| <img src="docs/icons/intel.svg" width="20" alt=""> **Threat intel** | 300+ OSINT sources: feeds matched offline, live API lookups, pivot links |
+| <img src="docs/icons/parsers.svg" width="20" alt=""> **Ingestion** | JSON/NDJSON, raw lines, syslog UDP and TCP, a no-code [Parser Builder](#live-multi-source-ingest-and-the-parser-builder), offline file import (11 formats), SMB share / folder watching with delete-after-ingest |
 
 Not included, on purpose: SOAR playbooks and UEBA risk scoring.
+
+### Screenshots
+
+| | |
+|---|---|
+| <img src="docs/icons/analyze.svg" width="18" alt=""> **Quick Analyze**: drop a log, get the type, parse, OCSF classes and OSINT verdicts<br><img src="docs/ui-analyze.png" alt="Quick Analyze"> | <img src="docs/icons/explorer.svg" width="18" alt=""> **Event Explorer**: live Windows, Linux, firewall and database lines<br><img src="docs/ui-explorer.png" alt="Event Explorer"> |
+| <img src="docs/icons/dashboards.svg" width="18" alt=""> **Dashboards**<br><img src="docs/ui-dashboards.png" alt="Dashboards"> | <img src="docs/icons/parsers.svg" width="18" alt=""> **Parser Builder**: onboard an unknown format with no code and no restart<br><img src="docs/parser-builder.png" alt="Parser Builder"> |
+| <img src="docs/icons/chains.svg" width="18" alt=""> **Attack Chains**<br><img src="docs/attack-chains.png" alt="Attack Chains"> | <img src="docs/icons/kql.svg" width="18" alt=""> **KQL**<br><img src="docs/ui-kql.png" alt="KQL"> |
+| <img src="docs/icons/rules.svg" width="18" alt=""> **Rules & Correlation**<br><img src="docs/ui-rules.png" alt="Rules and correlation"> | <img src="docs/icons/alerts.svg" width="18" alt=""> **Alerts**<br><img src="docs/ui-alerts.png" alt="Alerts"> |
+| <img src="docs/icons/ocsf.svg" width="18" alt=""> **OCSF Parser**<br><img src="docs/ui-ocsf.png" alt="OCSF parser"> | <img src="docs/icons/intel.svg" width="18" alt=""> **Threat Intel**<br><img src="docs/ui-intel.png" alt="Threat intel"> |
+
+Sign-in goes through Keycloak (OIDC with PKCE):
+
+<img src="docs/keycloak-login.png" width="720" alt="Signed in through Keycloak">
+
 
 ### KQL
 

@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Icon, Logo } from './icons.jsx';
 import { getApiKey, getConfig, init, login, logout, setApiKey } from './auth.js';
 const Explorer = lazy(() => import('./pages/Explorer.jsx'));
 const Kql = lazy(() => import('./pages/Kql.jsx'));
@@ -17,6 +18,8 @@ const Intel = lazy(() => import('./pages/Intel.jsx'));
 const Import = lazy(() => import('./pages/Import.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 
+const ICONS = { '/analyze': 'analyze', '/explorer': 'explorer', '/kql': 'kql', '/alerts': 'alerts', '/chains': 'chains', '/rules': 'rules', '/dashboards': 'dashboards', '/import': 'import', '/parsers': 'parsers', '/ocsf': 'ocsf', '/intel': 'intel' };
+
 const NAV = [
   ['Investigate', [['/analyze', 'Quick Analyze'], ['/explorer', 'Event Explorer'], ['/kql', 'KQL'], ['/alerts', 'Alerts'], ['/chains', 'Attack Chains']]],
   ['Detect', [['/rules', 'Rules & Correlation'], ['/dashboards', 'Dashboards']]],
@@ -29,17 +32,17 @@ function Shell({ user }) {
   return (
     <div className="shell">
       <nav className="side" aria-label="Main">
-        <div className="brand">TRACE<b>WIRE</b></div>
+        <div className="brand"><Logo />TRACE<b>WIRE</b></div>
         {NAV.map(([group, items]) => (
           <React.Fragment key={group}>
             <div className="sect">{group}</div>
-            {items.map(([to, label]) => <NavLink key={to} to={to} className="nav">{label}</NavLink>)}
+            {items.map(([to, label]) => <NavLink key={to} to={to} className="nav"><Icon name={ICONS[to]} />{label}</NavLink>)}
           </React.Fragment>
         ))}
         {user.role === 'admin' && (
           <>
             <div className="sect">Admin</div>
-            <NavLink to="/admin" className="nav">Teams, keys, audit</NavLink>
+            <NavLink to="/admin" className="nav"><Icon name="admin" />Teams, keys, audit</NavLink>
           </>
         )}
       </nav>

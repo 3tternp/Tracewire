@@ -98,3 +98,17 @@ func TestBuiltinsInsideSyslogHeader(t *testing.T) {
 		}
 	}
 }
+
+func TestCiscoASAHeaderForms(t *testing.T) {
+	p := NewPipeline(nil)
+	now := time.Date(2026, 12, 9, 20, 0, 0, 0, time.UTC)
+	for _, line := range []string{
+		`<166>Dec 09 2026 19:30:04 asa-1 : %ASA-4-106023: Deny tcp src outside:203.0.113.50/4433 dst inside:10.0.0.8/22 by access-group "OUT"`,
+		`<166>Dec  9 19:30:04 asa-1: %ASA-4-106023: Deny tcp src outside:203.0.113.50/4433 dst inside:10.0.0.8/22 by access-group "OUT"`,
+	} {
+		ev, via := p.Parse(line, "t", now)
+		if via != "cisco-asa" || ev.Host != "asa-1" || ev.Level != "warning" {
+			t.Errorf("%q → via=%s host=%q level=%q", line, via, ev.Host, ev.Level)
+		}
+	}
+}
