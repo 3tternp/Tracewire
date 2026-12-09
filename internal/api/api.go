@@ -413,6 +413,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, 200, j)
 	})))
 	s.registerFeatures(mux)
+	s.registerChain(mux)
 	mux.HandleFunc("POST /api/import", s.need(permIngest, s.handleImport))
 	mux.HandleFunc("GET /api/import/formats", s.need(permRead, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, importer.Formats)

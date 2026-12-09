@@ -103,6 +103,9 @@ its groups) all run inside ClickHouse, so they are exact however many events mat
 newest events up to 10,000 for `project`; displayed rows are capped at 5,000 and the result says when it is truncated.
 `where` must come before `summarize`/`project`/`order`/`take`.
 
+### Attack chains
+The Attack Chains page rebuilds process execution trees from `pid`, `ppid`, `process`, `cmd`, `user` event fields (`GET /api/chains?since_min=&alerted=1&q=`). Trees are per host, alerts are pinned to the process whose events triggered them, and the most severe chains rank first.
+
 ### Correlation rules
 
 A rule with `steps` (2 to 6) instead of a `query`:

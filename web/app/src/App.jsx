@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { getApiKey, getConfig, init, login, logout, setApiKey } from './auth.js';
 const Explorer = lazy(() => import('./pages/Explorer.jsx'));
 const Kql = lazy(() => import('./pages/Kql.jsx'));
+const Chains = lazy(() => import('./pages/Chains.jsx'));
 const Alerts = lazy(() => import('./pages/Alerts.jsx'));
 const Rules = lazy(() => import('./pages/Rules.jsx'));
 const dash = (name) => lazy(() => import('./pages/Dashboards.jsx').then((m) => ({ default: m[name] })));
@@ -15,7 +16,7 @@ const Import = lazy(() => import('./pages/Import.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 
 const NAV = [
-  ['Investigate', [['/explorer', 'Event Explorer'], ['/kql', 'KQL'], ['/alerts', 'Alerts']]],
+  ['Investigate', [['/explorer', 'Event Explorer'], ['/kql', 'KQL'], ['/alerts', 'Alerts'], ['/chains', 'Attack Chains']]],
   ['Detect', [['/rules', 'Rules & Correlation'], ['/dashboards', 'Dashboards']]],
   ['Data', [['/import', 'Import & Shares'], ['/ocsf', 'OCSF Parser'], ['/intel', 'Threat Intel']]],
 ];
@@ -54,6 +55,7 @@ function Shell({ user }) {
           <Routes>
             <Route path="/explorer" element={<Explorer user={user} />} />
             <Route path="/kql" element={<Kql user={user} />} />
+            <Route path="/chains" element={<Chains user={user} />} />
             <Route path="/alerts" element={<Alerts user={user} />} />
             <Route path="/rules" element={<Rules user={user} />} />
             <Route path="/dashboards" element={<DashboardGallery user={user} />} />
