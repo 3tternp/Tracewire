@@ -1,0 +1,8 @@
+[
+  {"id":"auth-bruteforce","name":"Repeated failed logins from one source","severity":"high",
+   "query":"msg~\"failed login\"","threshold":5,"window_sec":60,"group_by":"src_ip","tags":["T1110"]},
+  {"id":"priv-esc","name":"sudo to root by non-admin","severity":"critical",
+   "query":"program=sudo AND msg~\"user NOT in sudoers\"","tags":["T1548"]},
+  {"id":"log-cleared","name":"Audit log cleared","severity":"high",
+   "query":"msg~\"log cleared\" OR msg~\"audit log was cleared\"","tags":["T1070"]}
+]
